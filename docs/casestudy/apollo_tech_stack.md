@@ -47,7 +47,7 @@ Apollo 软件栈分层架构：
 
 ### 1.2 Cyber RT 通信机制
 
-Cyber RT 是 Apollo 自研的实时通信框架，在 ROS 基础上做了大量工程优化：
+Cyber RT 是 Apollo 自研的实时通信框架，自 Apollo 3.5 起取代早期版本所用的（定制）ROS，针对自动驾驶场景做了大量工程优化：
 
 | 特性 | ROS 1 | Cyber RT |
 | --- | --- | --- |
@@ -317,3 +317,18 @@ Apollo Control 双控制器方案：
 | 开源与商业能力差距 | 开源版（Apollo 9.0+）与商业 Robotaxi 版之间仍存在功能差距 |
 | 实时性保证 | 深度学习模型推理时延抖动，在异构硬件上的实时性保证仍有挑战 |
 | 定位在 GNSS 弱场 | 地下车库、城市峡谷中纯 LiDAR 地图定位的鲁棒性需持续改进 |
+
+---
+
+## 7. 参考资料
+
+1. Baidu Apollo. *ApolloAuto/apollo: An open autonomous driving platform*. GitHub. https://github.com/ApolloAuto/apollo
+2. Baidu Apollo. *Cyber RT FAQs*（Apollo 3.5 起以 Cyber RT 取代 ROS）. https://github.com/ApolloAuto/apollo/blob/master/docs/04_CyberRT/CyberRT_FAQs.md
+3. Fan, H., et al. "Baidu Apollo EM Motion Planner." arXiv:1807.08048, 2018. https://arxiv.org/abs/1807.08048
+4. Wan, G., et al. "Robust and Precise Vehicle Localization based on Multi-sensor Fusion in Diverse City Scenes." *IEEE ICRA*, 2018. https://arxiv.org/abs/1711.05805
+5. Lang, A. H., et al. "PointPillars: Fast Encoders for Object Detection from Point Clouds." *CVPR*, 2019. https://arxiv.org/abs/1812.05784
+6. Yin, T., Zhou, X., Krähenbühl, P. "Center-based 3D Object Detection and Tracking." *CVPR*, 2021. https://arxiv.org/abs/2006.11275
+7. Baidu Apollo. *Localization module*（RTK / MSF / NDT 三种定位模式）. https://github.com/ApolloAuto/apollo/tree/master/modules/localization
+8. Baidu Apollo. *Traffic light recognition module*. https://github.com/ApolloAuto/apollo/tree/master/modules/perception/traffic_light_recognition
+9. Baidu Apollo. *Control module*. https://github.com/ApolloAuto/apollo/tree/master/modules/control
+10. Baidu Apollo. *Guardian module*. https://github.com/ApolloAuto/apollo/tree/master/modules/guardian

@@ -13,7 +13,7 @@
 | 技术验证期 | 2017–2019 | Apollo 开放平台发布，开始封闭测试 |
 | 载人试运营 | 2020–2021 | 北京、上海、长沙、重庆开启无安全员测试 |
 | 商业试运营 | 2022–2023 | 萝卜快跑北京亦庄、重庆全域开放，无人化商业收费 |
-| 规模扩展 | 2024–2025 | 武汉 3000+ 辆投入，实现全市开放区域覆盖 |
+| 规模扩展 | 2024–2025 | 武汉车队达 500 辆级（2024 年一季度）并启动千辆级扩容，运营区域持续扩大 |
 | 全国铺开与出海 | 2025–2026 | 覆盖 27 个城市；进入阿布扎比、迪拜、瑞士、韩国、中国香港 |
 
 ### 1.2 萝卜快跑运营数据
@@ -27,14 +27,14 @@
   · 累计自动驾驶里程：>3.3 亿公里
 
 武汉运营情况（2024 年中，作为单城市样本）：
-  · 投放车辆：~3000 辆
+  · 投放车辆：~500 辆（2024 年一季度，其中全无人 300+ 辆；另计划投放 1000 辆第六代车）
   · 日均订单：>10,000 单
   · 运营时间：06:00–23:00
   · 覆盖区域：武汉全市主要区域（汉口/武昌/汉阳）
 
-里程成本对比（百度公布目标）：
-  · 当前：约 0.2 元/公里（含车辆折旧、运营成本）
-  · 长期目标：< 0.1 元/公里（与自驾车相当）
+里程成本对比（本页 §3 估算，百度未公布官方每公里成本）：
+  · 当前（技术验证期）：约 1.5–2.5 元/公里（含车辆折旧、远程运营、运维）
+  · 成熟期目标：约 0.1–0.2 元/公里（规模化后）
   · 对比出租车：~2.5 元/公里（含司机人力）
 ```
 
@@ -85,13 +85,15 @@ L4 无人车并非完全无人介入，远程协助是关键安全兜底：
   4. 决策并发送指令（前进/等待/人工接管建议）
   5. 事件记录 + 数据上传（用于算法改进）
 
-ROC 配置目标：
+ROC 配置：
   · 每 X 辆车配 1 名运营员（X 随技术成熟度提升）
-  · 武汉早期：1:5 → 目标 1:50 → 终态全无人
+  · 合规下限：交通运输部《自动驾驶汽车运输安全服务指南（试行）》（2023-12）
+    要求完全无人驾驶车辆远程安全员人车比不低于 1:3
+  · 百度未公开实际人车比；更高比例需地方监管许可
 ```
 
 !!! warning "云端链路是全车队级单点失效"
-    2026 年 3 月 31 日晚，武汉约上百辆萝卜快跑因疑似云端通信故障**同时停在主干道路中**，造成数小时拥堵（无人员伤亡）。
+    2026 年 3 月 31 日晚，武汉多辆萝卜快跑（社交平台反馈数十辆以上，官方未公布具体数量）在行驶中**同时停在道路中间**。武汉交警通报初步判断为系统故障、无人员伤亡，客服称系网络原因所致。
 
     这暴露了一个容易被忽视的架构风险：远程协助与云端调度提升了运营效率，但也让**云侧故障成为全车队级别的单点失效**。当连接中断时，若车辆的默认行为是"原地等待远程指令"，则故障会立即转化为大规模道路阻塞。
 
@@ -194,8 +196,8 @@ LiDAR：
 降低运营成本的核心杠杆：
 
 1. 提高人车比（RAS 效率）：
-   当前：1 名运营员 : 5–10 辆车
-   目标：1 : 50（通过技术成熟度提升）
+   起点：交通运输部指南要求的 1 : 3 下限（百度未公开实际值）
+   方向：随技术成熟与监管放宽逐步提高（行业示意，非官方目标）
    最终：全无人（ODD 范围内）
 
 2. 提高单车日单量：
@@ -308,3 +310,17 @@ LiDAR：
 商业表现：
   综合成本 | 用户 NPS | 毛利率趋势
 ```
+
+---
+
+## 7. 参考资料
+
+1. Baidu. *Baidu Announces First Quarter 2026 Results*（萝卜快跑单季 320 万次全无人订单、累计 2,200 万次、27 城、3.3 亿公里）. PR Newswire, 2026-05-18. https://www.prnewswire.com/news-releases/baidu-announces-first-quarter-2026-results-302774476.html
+2. Baidu. *Baidu Announces Second Quarter 2026 Results*（覆盖 28 城、累计 3.5 亿自动驾驶公里）. PR Newswire, 2026-08-18. https://www.prnewswire.com/news-releases/baidu-announces-second-quarter-2026-results-302853860.html
+3. Baidu. *Baidu's Apollo Go Commences Fully Driverless Commercial Ride-Hailing in Dubai, Partners with Dubai Taxi Company*. PR Newswire, 2026-04-01. https://www.prnewswire.com/news-releases/baidus-apollo-go-commences-fully-driverless-commercial-ride-hailing-in-dubai-partners-with-dubai-taxi-company-302731365.html
+4. Baidu. *Baidu's Apollo Go Expands European Footprint as AmiGo, in Partnership with PostBus, Receives Level 4 Regulatory Approval in Switzerland*. PR Newswire, 2026-06-12. https://www.prnewswire.com/news-releases/baidus-apollo-go-expands-european-footprint-as-amigo-in-partnership-with-postbus-receives-level-4-regulatory-approval-in-switzerland-302799022.html
+5. 科创板日报. *百度无人驾驶出租车在武汉走红 “苕萝卜”价格实惠但需要更智能*（武汉 2024 年一季度车队 500 辆）. 财联社, 2024-07-10. https://www.cls.cn/detail/1730136
+6. 澎湃新闻. *武汉多辆“萝卜快跑”行驶中突然停摆……警方通报：初步判断为系统故障，无人员伤亡*. 2026-04-01. https://www.thepaper.cn/newsDetail_forward_32869860
+7. 界面新闻. *萝卜快跑武汉深夜停摆，拷问Robotaxi应急响应体系*. 2026-04. https://www.jiemian.com/article/14197962.html
+8. 交通运输部办公厅. *自动驾驶汽车运输安全服务指南（试行）*. 2023-12-05.
+9. 国家市场监督管理总局, 国家标准化管理委员会. *GB/T 40429-2021 汽车驾驶自动化分级*. 2021.

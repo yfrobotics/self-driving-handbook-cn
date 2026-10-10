@@ -274,3 +274,18 @@ changes_from_v2.4: "新增夜间雨天场景 15000 条"
 | 标注一致性检验 | 定期对同一样本做多轮标注，计算 Kappa 系数 |
 | 关键标签抽检 | 对接管、碰撞、违规类标签 100% 人工核查 |
 | 数据安全 | 行程数据脱敏（人脸模糊、车牌打码）再上云存储 |
+
+---
+
+## 10. 参考资料
+
+1. Kaplan, J., et al. "Scaling Laws for Neural Language Models." arXiv:2001.08361, 2020. https://arxiv.org/abs/2001.08361
+2. Hoffmann, J., et al. "Training Compute-Optimal Large Language Models." *NeurIPS*, 2022. https://arxiv.org/abs/2203.15556
+3. Gal, Y., Ghahramani, Z. "Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning." *ICML*, 2016. https://arxiv.org/abs/1506.02142
+4. Johnson, J., Douze, M., Jégou, H. "Billion-scale Similarity Search with GPUs." *IEEE Transactions on Big Data*, 2019. https://arxiv.org/abs/1702.08734
+5. Hinton, G., Vinyals, O., Dean, J. "Distilling the Knowledge in a Neural Network." arXiv:1503.02531, 2015. https://arxiv.org/abs/1503.02531
+6. Kendall, A., Gal, Y., Cipolla, R. "Multi-Task Learning Using Uncertainty to Weigh Losses for Scene Geometry and Semantics." *CVPR*, 2018. https://arxiv.org/abs/1705.07115
+7. Bengio, Y., et al. "Curriculum Learning." *ICML*, 2009. https://doi.org/10.1145/1553374.1553380
+8. Rajbhandari, S., et al. "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models." *SC20*, 2020. https://arxiv.org/abs/1910.02054
+9. Mildenhall, B., et al. "NeRF: Representing Scenes as Neural Radiance Fields for View Synthesis." *ECCV*, 2020. https://arxiv.org/abs/2003.08934
+10. Kerbl, B., et al. "3D Gaussian Splatting for Real-Time Radiance Field Rendering." *ACM Transactions on Graphics*, 42(4), 2023. https://doi.org/10.1145/3592433

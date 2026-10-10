@@ -269,3 +269,16 @@ $T_{\text{critical}}$ 通常在 4–6 秒，可根据车速、交叉角度和车
 | 路口通行成功率 | 在合理时间内完成路口通行的比例 |
 | 变道完成率 | 触发变道后成功完成的比例 |
 | 任务完成率 | 不依赖人工干预完成全程的比例 |
+
+---
+
+## 7. 参考资料
+
+1. Dijkstra, E. W. "A Note on Two Problems in Connexion with Graphs." *Numerische Mathematik*, 1, 1959. https://doi.org/10.1007/BF01386390
+2. Hart, P. E., Nilsson, N. J., Raphael, B. "A Formal Basis for the Heuristic Determination of Minimum Cost Paths." *IEEE Transactions on Systems Science and Cybernetics*, 4(2), 1968. https://doi.org/10.1109/TSSC.1968.300136
+3. Geisberger, R., et al. "Contraction Hierarchies: Faster and Simpler Hierarchical Routing in Road Networks." *WEA 2008, LNCS 5038*, 2008. https://doi.org/10.1007/978-3-540-68552-4_24
+4. Bast, H., et al. "Route Planning in Transportation Networks." *Algorithm Engineering, LNCS 9220*, 2016. https://arxiv.org/abs/1504.05140
+5. Paden, B., et al. "A Survey of Motion Planning and Control Techniques for Self-driving Urban Vehicles." *IEEE Transactions on Intelligent Vehicles*, 1(1), 2016. https://arxiv.org/abs/1604.07446
+6. Colledanchise, M., Ögren, P. *Behavior Trees in Robotics and AI: An Introduction*. CRC Press, 2018. https://arxiv.org/abs/1709.00084
+7. Browne, C. B., et al. "A Survey of Monte Carlo Tree Search Methods." *IEEE Transactions on Computational Intelligence and AI in Games*, 4(1), 2012. https://doi.org/10.1109/TCIAIG.2012.2186810
+8. Kiran, B. R., et al. "Deep Reinforcement Learning for Autonomous Driving: A Survey." *IEEE Transactions on Intelligent Transportation Systems*, 23(6), 2022. https://arxiv.org/abs/2002.00444

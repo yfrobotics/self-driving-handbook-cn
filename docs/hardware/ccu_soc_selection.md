@@ -28,7 +28,7 @@
 
 | 参数 | Orin X | Orin N | Thor |
 | --- | --- | --- | --- |
-| CPU | 12× Arm A78AE | 6× Arm A78AE | 16× Arm A78AE |
+| CPU | 12× Arm A78AE | 6× Arm A78AE | Arm Neoverse V3AE（Jetson AGX Thor 为 14 核）|
 | GPU | Ampere 2048 core | Ampere 1024 core | Blackwell |
 | NPU | 254 TOPS（INT8） | 84 TOPS（INT8） | 1000 TOPS（INT8）/ 2000 TFLOPS（FP4） |
 | 内存 | LPDDR5 204 GB/s | LPDDR5 102 GB/s | LPDDR5X |
@@ -38,9 +38,9 @@
 **优势：** CUDA 生态最成熟，PyTorch/TensorRT 工具链完整；大量量产车型验证；性能上限高。
 **挑战：** 功耗较高；安全认证需额外配套 MCU；供应链单一风险。
 
-### 2.2 高通 Ride 平台
+### 2.2 高通 Snapdragon 平台（座舱 / Ride）
 
-| 参数 | SA8295P | SA9000P |
+| 参数 | SA8295P（座舱 SoC）| SA9000P |
 | --- | --- | --- |
 | CPU | Kryo（8核） | Kryo（高性能） |
 | NPU | Hexagon DSP | 高性能 NPU |
@@ -276,3 +276,17 @@ SoC 的 LPDDR5 带宽通常在 60–260 GB/s，看似充足，但内存访问并
 2. **建立"模型版本-平台版本"兼容矩阵**：防止算法更新后平台工具链不支持新算子
 3. **预留 30% 算力冗余**：为后续 OTA 模型升级和功能扩展预留空间
 4. **提前建立迁移预案**：即使不切换平台，也应评估迁移成本和时间，作为供应链风险预案
+
+---
+
+## 12. 参考资料
+
+1. NVIDIA. *In-Vehicle Computing for Robotaxis and Autonomous Vehicles*（DRIVE AGX Orin 254 TOPS；DRIVE AGX Thor 1,000+ INT8 TOPS / 2,000 FP4 TFLOPS）. https://www.nvidia.com/en-us/self-driving-cars/in-vehicle-computing/
+2. NVIDIA. *Jetson Thor*（14 核 Arm Neoverse-V3AE、LPDDR5X 273 GB/s）. https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/
+3. 地平线. *征程 6 系列*（征程 6M 128 TOPS、征程 6P 560 TOPS）. https://www.horizon.auto/solutions/horizon-journey/horizon-journey6
+4. 地平线. *征程系列计算方案*（征程 5 128 TOPS、ASIL-B(D)）. https://www.horizon.auto/solutions/horizon-journey
+5. Mobileye. *The Evolution of EyeQ*（EyeQ6 High 34 TOPS、EyeQ6 Lite 5 TOPS）. https://www.mobileye.com/technology/eyeq-chip/
+6. NVIDIA. *TensorRT Documentation*. https://docs.nvidia.com/deeplearning/tensorrt/latest/index.html
+7. Qualcomm. *Qualcomm AI Engine Direct SDK*. https://www.qualcomm.com/developer/software/qualcomm-ai-engine-direct-sdk
+8. ISO. *ISO 26262-5:2018 — Road vehicles — Functional safety — Part 5: Product development at the hardware level*. 2018.
+9. Automotive Electronics Council. *AEC-Q100 Rev-J1: Failure Mechanism Based Stress Test Qualification for Integrated Circuits*. 2026. http://www.aecouncil.com/AECDocuments.html

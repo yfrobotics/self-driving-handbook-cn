@@ -70,7 +70,7 @@ L3+ 的 SbW 系统需要满足 ASIL-D 要求，典型冗余方案：
 ```
 
 !!! warning "SbW 量产挑战"
-    SbW 功能安全压力极大（无机械兜底），任何软件/硬件故障都不能导致失控转向。目前主流 L4 Robotaxi 已采用（如 Waymo），但乘用车量产仍在推进中（日产 Infiniti 等）。
+    SbW 功能安全压力极大（无机械兜底），任何软件/硬件故障都不能导致失控转向。英菲尼迪 Q50 于 2013 年率先量产线控转向，但仍保留由离合器连接的机械备份转向柱；近年已出现取消机械转向柱的量产车型（如 Tesla Cybertruck），更多乘用车型仍在推进中。
 
 ---
 
@@ -264,3 +264,16 @@ EPB 与 Auto Hold 的联动是坡道起步控制的关键：
 | 变化率限制 | 转角变化率 < 300°/s，jerk < 10 m/s³ |
 | 超时处理 | 连续 3 帧无指令 → 输出安全默认值（保向/减速）|
 | 失效安全 | 任何传感器故障 → 触发故障码并上报 |
+
+---
+
+## 6. 参考资料
+
+1. Rajamani, R. *Vehicle Dynamics and Control*, 2nd ed. Springer, 2012.（滑移率、ABS 与纵/横向车辆动力学） https://doi.org/10.1007/978-1-4614-1433-9
+2. ISO. *ISO 26262:2018 — Road vehicles — Functional safety*. 2018.
+3. UNECE. *UN Regulation No. 79 — Uniform provisions concerning the approval of vehicles with regard to steering equipment*.
+4. UNECE. *UN Regulation No. 13-H — Uniform provisions concerning the approval of passenger cars with regard to braking*.
+5. UNECE. *UN Regulation No. 152 — Advanced Emergency Braking System (AEBS) for M1 and N1 vehicles*.
+6. Euro NCAP. *Safety Assist Protocols*（AEB Car-to-Car 等测试规程）. https://www.euroncap.com/en/for-engineers/protocols/safety-assist/
+7. Bosch Mobility. *Integrated Power Brake (IPB)*（集成式线控制动，最快约 150 ms 建压至抱死）. https://www.bosch-mobility.com/en/solutions/driving-safety/integrated-power-brake/
+8. Wired. *Take a Look Inside the First Steer-by-Wire Car*（Infiniti Q50 Direct Adaptive Steering，三 ECU + 离合器机械备份）. 2013-05. https://www.wired.com/2013/05/al-drivebywire/

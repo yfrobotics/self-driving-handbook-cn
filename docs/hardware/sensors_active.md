@@ -110,7 +110,7 @@ $$v = \frac{\lambda \cdot f_d}{2}$$
 - 点云密度接近稀疏 LiDAR，可用于目标分类
 - 全天候能力优于 LiDAR，成本介于传统雷达和 LiDAR 之间
 
-**主要厂商：** Continental HRS4、Arbe Phoenix、华为 4D 雷达、安智汽车
+**主要厂商：** Continental（现 AUMOVIO）ARS540、Arbe Phoenix、华为 4D 雷达、安智汽车
 
 ### 2.4 工程注意点
 
@@ -209,3 +209,15 @@ LiDAR主机─┤   车辆俯视图    ├─摄像头×4（前/后/左/右）
 2. **制定清洁/加热策略**：LiDAR 镜面和摄像头玻璃须配备清洗液和加热膜，尤其对雪地、沙尘场景
 3. **预留在线标定接口**：外参漂移是长期运营的大问题，应在架构阶段预留在线重标定能力
 4. **建立多传感器互验机制**：LiDAR 目标与雷达目标的速度对比、摄像头检测框与 LiDAR 点云对比，及时发现单传感器异常
+
+---
+
+## 8. 参考资料
+
+1. Li, Y., Ibanez-Guzman, J. "Lidar for Autonomous Driving: The Principles, Challenges, and Trends for Automotive Lidar and Perception Systems." *IEEE Signal Processing Magazine*, 37(4), 2020. https://arxiv.org/abs/2004.08467
+2. Bijelic, M., Gruber, T., Ritter, W. "A Benchmark for Lidar Sensors in Fog: Is Detection Breaking Down?" *IEEE Intelligent Vehicles Symposium (IV)*, 2018. https://doi.org/10.1109/IVS.2018.8500543
+3. Iovescu, C., Rao, S. *The Fundamentals of Millimeter Wave Radar Sensors*. Texas Instruments White Paper (SPYY005). https://www.ti.com/lit/pdf/spyy005
+4. Patole, S. M., et al. "Automotive Radars: A Review of Signal Processing Techniques." *IEEE Signal Processing Magazine*, 34(2), 2017. https://doi.org/10.1109/MSP.2016.2628914
+5. Bilik, I., et al. "The Rise of Radar for Autonomous Vehicles: Signal Processing Solutions and Future Research Directions." *IEEE Signal Processing Magazine*, 36(5), 2019. https://doi.org/10.1109/MSP.2019.2926573
+6. AUMOVIO (原 Continental Automotive). *ARS540 4D Long-Range Radar*（300 m、76–77 GHz、距离/多普勒/方位/俯仰四维测量）. https://www.aumovio.com/en/solutions/driver-assistance/automated-assisted-driving/radar-technology/ars540.html
+7. Arbe Robotics. *Phoenix Perception Radar*（48 发 × 48 收、2,304 虚拟通道、76–81 GHz）. https://arberobotics.com/product/

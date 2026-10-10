@@ -200,10 +200,10 @@ RSU 网络安全加固措施：
 | --- | --- | --- |
 | IEEE 1609.2 | V2X 安全服务（证书、签名）| 美国主流 |
 | ETSI TS 103 097 | 欧洲 ITS 安全协议 | 欧洲主流 |
-| GB/T 32960 | 车联网数据安全（中国）| 中国标准 |
+| YD/T 3594-2019 | 基于 LTE 的车联网通信安全技术要求（中国）| 中国行业标准 |
 | ISO/SAE 21434 | 汽车网络安全工程 | 全球适用 |
 | UN R155 | 车辆网络安全（法规）| 联合国法规 |
-| GB/T 37025 | V2X 通信安全技术（中国）| 中国行业标准 |
+| YD/T 3957-2021 | 基于 LTE 的车联网安全证书管理系统技术要求（中国）| 中国行业标准 |
 
 ### 4.2 合规路径（中国市场）
 
@@ -211,16 +211,16 @@ RSU 网络安全加固措施：
 中国 V2X 安全合规要求：
 
 1. 车辆准入：
-   符合 GB/T 37025（V2X 通信安全技术要求）
-   完成工信部 V2X 安全认证（CTIA 测试）
+   符合 YD/T 3594-2019（基于 LTE 的车联网通信安全技术要求）
+   接入符合 YD/T 3957-2021 的证书管理体系，并通过 C-V2X 安全一致性测试
 
 2. RSU 准入：
-   满足 GB/T 20278 通信信息安全要求
-   通过公安部 GA/T 1390 安全测试
+   满足 YD/T 3594-2019 接口安全要求
+   落实网络安全等级保护要求（GB/T 22239-2019）
 
 3. 频谱合规：
    5905–5925 MHz 频段使用，遵从工信部频谱规划
-   发射功率 ≤ 33 dBm（EIRP）
+   发射功率（EIRP）：路边设备 ≤ 29 dBm，车载/便携设备 ≤ 26 dBm
 
 4. 数据安全：
    BSM 不得包含车辆 VIN（不可绕过的身份信息）
@@ -329,3 +329,17 @@ RSU 固件/配置灰度更新流程：
    通信成功率 + 安全事件数 + 算法信任度 统一展示
    避免"通信正常但算法拒绝 V2X 消息"的无效部署
 ```
+
+---
+
+## 7. 参考资料
+
+1. IEEE. *IEEE 1609.2-2016: Standard for Wireless Access in Vehicular Environments — Security Services for Applications and Management Messages*. IEEE Standards Association, 2016.
+2. ETSI. *TS 103 097: Intelligent Transport Systems (ITS); Security; Security header and certificate formats*. European Telecommunications Standards Institute.
+3. Brecht, B., et al. "A Security Credential Management System for V2X Communications." *IEEE Transactions on Intelligent Transportation Systems*, 19(12), 2018. https://doi.org/10.1109/TITS.2018.2797529
+4. van der Heijden, R. W., et al. "Survey on Misbehavior Detection in Cooperative Intelligent Transportation Systems." *IEEE Communications Surveys & Tutorials*, 21(1), 2019. https://doi.org/10.1109/COMST.2018.2873088
+5. 工业和信息化部. *YD/T 3594-2019 基于LTE的车联网通信安全技术要求*. 通信行业标准, 2019.
+6. 工业和信息化部. *YD/T 3957-2021 基于LTE的车联网无线通信技术 安全证书管理系统技术要求*. 通信行业标准, 2021.
+7. 工业和信息化部. *车联网（智能网联汽车）直连通信使用5905-5925MHz频段管理规定（暂行）*. 工信部无〔2018〕203号, 2018. https://www.gov.cn/zhengce/zhengceku/2018-12/31/content_5442658.htm
+8. ISO/SAE. *ISO/SAE 21434:2021 — Road vehicles — Cybersecurity engineering*. 2021.
+9. UNECE. *UN Regulation No. 155 — Cyber security and cyber security management system*. 2021.

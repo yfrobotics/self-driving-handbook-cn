@@ -254,7 +254,7 @@ map_health_score
 | Waymo | 完整 HD Map，精细建图 | 特定区域超高精度，ODD 明确 |
 | Tesla FSD | 仅 SD Map，轻语义先验 | 泛化能力强，新区域快速扩展 |
 | Mobileye | REM 轻图，众包更新 | 大规模 ADAS，成本低 |
-| Cruise | HD Map + 本地特征 | 特定城市深度运营 |
+| Cruise | HD Map + 本地特征 | 曾在旧金山等城市运营；2024 年 12 月 GM 宣布停止 Robotaxi 业务 |
 
 ---
 
@@ -308,3 +308,18 @@ def compute_safety_margin(localization_confidence, map_health):
 3. **把地图问题纳入算法回归集**：地图版本更新时需要同步运行定位回归，确认匹配质量不下降
 4. **建立地图降级对安全指标的影响模型**：量化"地图健康度下降 X%"对接管率的影响
 5. **为规划层暴露地图可信度**：让规划知道当前地图质量，动态调整行驶策略
+
+---
+
+## 10. 参考资料
+
+1. Biber, P., Straßer, W. "The Normal Distributions Transform: A New Approach to Laser Scan Matching." *IEEE/RSJ IROS*, 2003. https://doi.org/10.1109/IROS.2003.1249285
+2. Besl, P. J., McKay, N. D. "A Method for Registration of 3-D Shapes." *IEEE Transactions on Pattern Analysis and Machine Intelligence*, 14(2), 1992. https://doi.org/10.1109/34.121791
+3. Dellaert, F., et al. "Monte Carlo Localization for Mobile Robots." *IEEE ICRA*, 1999. https://doi.org/10.1109/ROBOT.1999.772544
+4. Levinson, J., Thrun, S. "Robust Vehicle Localization in Urban Environments Using Probabilistic Maps." *IEEE ICRA*, 2010. https://doi.org/10.1109/ROBOT.2010.5509700
+5. Rublee, E., et al. "ORB: An Efficient Alternative to SIFT or SURF." *ICCV*, 2011. https://doi.org/10.1109/ICCV.2011.6126544
+6. DeTone, D., Malisiewicz, T., Rabinovich, A. "SuperPoint: Self-Supervised Interest Point Detection and Description." *CVPR Workshops*, 2018. https://arxiv.org/abs/1712.07629
+7. Wan, G., et al. "Robust and Precise Vehicle Localization based on Multi-sensor Fusion in Diverse City Scenes." *IEEE ICRA*, 2018. https://arxiv.org/abs/1711.05805
+8. Li, Q., et al. "HDMapNet: An Online HD Map Construction and Evaluation Framework." *IEEE ICRA*, 2022. https://arxiv.org/abs/2107.06307
+9. Mobileye. *Road Experience Management (REM)*. https://www.mobileye.com/technology/rem/
+10. General Motors. *GM to refocus autonomous driving development on personal vehicles*. 2024-12-10. https://news.gm.com/home.detail.html/Pages/news/us/en/2024/dec/1210-gm.html

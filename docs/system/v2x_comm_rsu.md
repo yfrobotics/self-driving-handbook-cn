@@ -55,11 +55,11 @@ Uu（蜂窝接口）：
 **BSM 消息结构（核心字段）：**
 
 ```
-BSM（GBT/ETSI DENM 格式）：
+BSM（SAE J2735 / YD/T 3709 消息集）：
   msgCnt:         计数器（防重放）
   id:             临时车辆 ID（TMID，轮换）
   secMark:        毫秒时间戳
-  lat/long:       WGS84 坐标（0.1 μs 精度）
+  lat/long:       WGS84 坐标（1/10 微度精度，即 1e-7°）
   elevation:      海拔（10 cm 精度）
   speed:          速度（0.02 m/s 精度）
   heading:        航向（0.0125° 精度）
@@ -285,7 +285,7 @@ DCC（分散式拥塞控制，ETSI TS 102 687）：
 
 ```
 标准符合性验证：
-  1. 消息格式：GB/T 27930 / ETSI EN 302 637 兼容
+  1. 消息格式：YD/T 3709 / SAE J2735 / ETSI EN 302 637 兼容
   2. 安全层：SCMS 证书互信（需建立 PKI 根信任）
   3. 应用层：SPAT/MAP 格式一致性测试
   4. 性能：发送时延、消息速率测试
@@ -307,3 +307,18 @@ DCC（分散式拥塞控制，ETSI TS 102 687）：
 | 路侧感知时延过高 | 边缘节点算力不足 | 升级 GPU 或精简感知算法 |
 | 路侧时钟不同步（>5 ms）| GPS 信号弱，内部晶振漂移 | 强制 PPS + NTP 双重校时，< 1 μs 同步精度 |
 | 信道拥塞导致消息丢失 | 部署密度过高，BSM 广播过频 | 启用 DCC，按优先级区分消息 |
+
+---
+
+## 7. 参考资料
+
+1. SAE International. *J2735: V2X Communications Message Set Dictionary*. SAE International（BSM、SPaT、MAP 等消息定义）.
+2. 工业和信息化部. *YD/T 3709-2020 基于LTE的车联网无线通信技术 消息层技术要求*. 通信行业标准, 2020.
+3. 3GPP. *TS 23.285: Architecture enhancements for V2X services*（LTE-V2X，PC5/Uu 架构）. https://www.3gpp.org/DynaReport/23285.htm
+4. 3GPP. *TS 23.287: Architecture enhancements for 5G System (5GS) to support Vehicle-to-Everything (V2X) services*. https://www.3gpp.org/DynaReport/23287.htm
+5. 3GPP. *TR 38.885: Study on NR Vehicle-to-Everything (V2X)*. Release 16, 2019. https://www.3gpp.org/DynaReport/38885.htm
+6. IEEE. *IEEE 802.11p-2010: Wireless Access in Vehicular Environments*. IEEE Standards Association, 2010.
+7. ETSI. *TS 102 687 V1.2.1: Intelligent Transport Systems (ITS); Decentralized Congestion Control Mechanisms for Intelligent Transport Systems operating in the 5 GHz range; Access layer part*. 2018. https://www.etsi.org/deliver/etsi_TS/102600_102699/102687/01.02.01_60/ts_102687v010201p.pdf
+8. AASHTO / ITE / NEMA. *NTCIP 1202 v03: Object Definitions for Actuated Signal Controllers (ASC) Interface*. 2019.
+9. IEEE. *IEEE 1588-2019: Standard for a Precision Clock Synchronization Protocol for Networked Measurement and Control Systems*. IEEE Standards Association, 2019.
+10. FCC. *Use of the 5.850-5.925 GHz Band: First Report and Order (FCC 20-164)*. ET Docket No. 19-138, 2020-11-20.（美国 5.9 GHz 频段重分配，上部 30 MHz 划给 C-V2X） https://docs.fcc.gov/public/attachments/FCC-20-164A1.pdf

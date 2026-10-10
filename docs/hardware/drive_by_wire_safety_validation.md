@@ -252,3 +252,15 @@ TOR 提示必须引起驾驶员充分注意，推荐三模态组合：
 - [ ] 版本化标定是否完成（出厂标定记录归档）？
 - [ ] OTA 回滚机制是否经过验证（回滚后标定是否自动恢复）？
 - [ ] 极端天气（-40°C 冷启动）下的功能是否经过台架验证？
+
+---
+
+## 8. 参考资料
+
+1. ISO. *ISO 26262:2018 — Road vehicles — Functional safety*（Part 3 HARA 与安全目标、Part 4 系统级开发与集成测试、Part 9 ASIL 分解）. 2018.
+2. ISO. *ISO 21448:2022 — Road vehicles — Safety of the intended functionality*. 2022.
+3. UNECE. *UN Regulation No. 157 — Automated Lane Keeping Systems (ALKS)*（接管请求后至少 10 s 过渡期）. 2021.
+4. UNECE. *UN Regulation No. 79 — Uniform provisions concerning the approval of vehicles with regard to steering equipment*.
+5. SAE International. *J3016_202104: Taxonomy and Definitions for Terms Related to Driving Automation Systems for On-Road Motor Vehicles*. 2021. https://www.sae.org/standards/content/j3016_202104/
+6. Gold, C., et al. "'Take over!' How long does it take to get the driver back into the loop?" *Proceedings of the Human Factors and Ergonomics Society Annual Meeting*, 57(1), 2013. https://doi.org/10.1177/1541931213571433
+7. Eriksson, A., Stanton, N. A. "Takeover Time in Highly Automated Vehicles: Noncritical Transitions to and From Manual Control." *Human Factors*, 59(4), 2017. https://doi.org/10.1177/0018720816685832

@@ -317,3 +317,18 @@ frame_id: f_001234
 - [ ] 一键回滚验证通过
 - [ ] 安全 DTC 无新增
 - [ ] 配置与模型版本绑定正确
+
+---
+
+## 8. 参考资料
+
+1. Macenski, S., et al. "Robot Operating System 2: Design, Architecture, and Uses in the Wild." *Science Robotics*, 7(66), 2022. https://doi.org/10.1126/scirobotics.abm6074
+2. ROS 2 Documentation (Jazzy). *Quality of Service settings*. https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Quality-of-Service-Settings.html
+3. ROS 2 Documentation (Jazzy). *Different ROS 2 middleware vendors*（默认 RMW 为 Fast DDS）. https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Different-Middleware-Vendors.html
+4. Object Management Group. *Data Distribution Service (DDS), Version 1.4*. 2015. https://www.omg.org/spec/DDS/1.4
+5. Baidu Apollo. *Cyber RT*（Apollo 开源中间件源码与文档）. https://github.com/ApolloAuto/apollo/tree/master/cyber
+6. AUTOSAR. *AUTOSAR Adaptive Platform*. https://www.autosar.org/standards/adaptive-platform
+7. NVIDIA. *NVIDIA Container Toolkit Documentation*. https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/index.html
+8. OpenTelemetry. *OpenTelemetry Documentation*. https://opentelemetry.io/docs/
+9. Prometheus. *Prometheus Overview*. https://prometheus.io/docs/introduction/overview/
+10. Preston-Werner, T. *Semantic Versioning 2.0.0*. https://semver.org/

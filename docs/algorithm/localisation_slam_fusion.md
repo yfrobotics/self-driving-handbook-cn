@@ -249,3 +249,18 @@ localization_output:
 | Intensity ScanContext | 点云反射强度信息加入 | 提升区分性 |
 
 回环检测后需要通过 RANSAC + PnP 验证几何一致性，避免误检测导致定位突变。
+
+---
+
+## 10. 参考资料
+
+1. Zhang, J., Singh, S. "LOAM: Lidar Odometry and Mapping in Real-time." *Robotics: Science and Systems (RSS)*, 2014. https://doi.org/10.15607/RSS.2014.X.007
+2. Shan, T., Englot, B. "LeGO-LOAM: Lightweight and Ground-Optimized Lidar Odometry and Mapping on Variable Terrain." *IEEE/RSJ IROS*, 2018. https://doi.org/10.1109/IROS.2018.8594299
+3. Shan, T., et al. "LIO-SAM: Tightly-coupled Lidar Inertial Odometry via Smoothing and Mapping." *IEEE/RSJ IROS*, 2020. https://arxiv.org/abs/2007.00258
+4. Campos, C., et al. "ORB-SLAM3: An Accurate Open-Source Library for Visual, Visual-Inertial and Multi-Map SLAM." *IEEE Transactions on Robotics*, 37(6), 2021. https://arxiv.org/abs/2007.11898
+5. Engel, J., Koltun, V., Cremers, D. "Direct Sparse Odometry." *IEEE TPAMI*, 40(3), 2018. https://arxiv.org/abs/1607.02565
+6. Forster, C., et al. "On-Manifold Preintegration for Real-Time Visual-Inertial Odometry." *IEEE Transactions on Robotics*, 33(1), 2017. https://arxiv.org/abs/1512.02363
+7. Qin, T., Li, P., Shen, S. "VINS-Mono: A Robust and Versatile Monocular Visual-Inertial State Estimator." *IEEE Transactions on Robotics*, 34(4), 2018. https://arxiv.org/abs/1708.03852
+8. Dellaert, F., Kaess, M. "Factor Graphs for Robot Perception." *Foundations and Trends in Robotics*, 6(1-2), 2017. https://doi.org/10.1561/2300000043
+9. Kim, G., Kim, A. "Scan Context: Egocentric Spatial Descriptor for Place Recognition Within 3D Point Cloud Map." *IEEE/RSJ IROS*, 2018. https://doi.org/10.1109/IROS.2018.8593953
+10. Arandjelović, R., et al. "NetVLAD: CNN Architecture for Weakly Supervised Place Recognition." *CVPR*, 2016. https://arxiv.org/abs/1511.07247

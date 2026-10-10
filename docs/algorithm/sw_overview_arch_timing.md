@@ -256,3 +256,16 @@ CUDA Stream 分配策略：
 | 端到端时延 P99 | 全链路时延 | > 200 ms |
 | 系统 CPU 利用率 | 整体算力消耗 | > 85% |
 | GPU 利用率 | 推理算力使用情况 | > 90%（持续超载） |
+
+---
+
+## 9. 参考资料
+
+1. Lin, S.-C., et al. "The Architectural Implications of Autonomous Driving: Constraints and Acceleration." *ASPLOS*, 2018. https://doi.org/10.1145/3173162.3173191
+2. Liu, C. L., Layland, J. W. "Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment." *Journal of the ACM*, 20(1), 1973. https://doi.org/10.1145/321738.321743
+3. The Linux Kernel Documentation. *Deadline Task Scheduling (SCHED_DEADLINE)*. https://docs.kernel.org/scheduler/sched-deadline.html
+4. The Linux Kernel Documentation. *The kernel's command-line parameters*（isolcpus / nohz_full / rcu_nocbs）. https://docs.kernel.org/admin-guide/kernel-parameters.html
+5. NVIDIA. *CUDA Programming Guide*（Streams 与流优先级）. https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html
+6. NVIDIA. *TensorRT Documentation*. https://docs.nvidia.com/deeplearning/tensorrt/latest/index.html
+7. ISO. *ISO 26262:2018 — Road vehicles — Functional safety*. International Organization for Standardization, 2018.
+8. ISO. *ISO 21448:2022 — Road vehicles — Safety of the intended functionality*. International Organization for Standardization, 2022.

@@ -284,8 +284,8 @@ OTA 更新包安全保障：
 
 | 测试类别 | 测试条件 | 标准 |
 | --- | --- | --- |
-| 温度循环 | -40°C ↔ 125°C，1000 次循环 | AEC-Q100 Grade 2 |
-| 高温工作寿命 | 150°C，1000 小时 | HTOL |
+| 温度循环 | -55°C ↔ 125°C，1000 次循环 | AEC-Q100 Grade 2 |
+| 高温工作寿命 | 105°C（Grade 2）/ 150°C（Grade 0），1000 小时 | AEC-Q100 HTOL |
 | 电源瞬变 | 电压跌落/尖峰测试 | ISO 7637 |
 | EMC 辐射 | 30 MHz–1 GHz 辐射发射 | CISPR 25 |
 | ESD | ±2 kV（人体模型）| AEC-Q100-002 |
@@ -327,3 +327,18 @@ OTA 更新包安全保障：
 2. **故障注入自动化**：将故障注入脚本纳入 CI/CD 流水线，每次 MCU 固件或主 SoC 软件更新后自动执行
 3. **量化关键指标**：时延 P99、掉帧率、故障检测时间（FTTI 验证）、恢复时间（MTTR）
 4. **跨版本兼容验证**：每次 OTA 升级后验证功能安全机制仍正常工作
+
+---
+
+## 10. 参考资料
+
+1. ISO. *ISO 26262-5:2018 — Road vehicles — Functional safety — Part 5: Product development at the hardware level*（诊断覆盖率、SPFM/LFM 指标）. 2018.
+2. ISO. *ISO 26262-9:2018 — Road vehicles — Functional safety — Part 9: Automotive safety integrity level (ASIL)-oriented and safety-oriented analyses*（ASIL 分解）. 2018.
+3. Automotive Electronics Council. *AEC-Q100 Rev-J1: Failure Mechanism Based Stress Test Qualification for Integrated Circuits*. 2026. http://www.aecouncil.com/AECDocuments.html
+4. ISO. *ISO 16750-3 — Road vehicles — Environmental conditions and testing for electrical and electronic equipment — Part 3: Mechanical loads*.
+5. ISO. *ISO 7637-2 — Road vehicles — Electrical disturbances from conduction and coupling — Part 2: Electrical transient conduction along supply lines only*.
+6. IEC. *CISPR 25 — Vehicles, boats and internal combustion engines — Radio disturbance characteristics — Limits and methods of measurement for the protection of on-board receivers*.
+7. ISO/SAE. *ISO/SAE 21434:2021 — Road vehicles — Cybersecurity engineering*. 2021.
+8. UNECE. *UN Regulation No. 155 (Cyber security) / No. 156 (Software update and software update management system)*. 2021.
+9. The Linux Kernel Documentation. *Buffer Sharing and Synchronization (dma-buf)*. https://docs.kernel.org/driver-api/dma-buf.html
+10. NVIDIA. *CUDA Programming Guide*（Unified Memory 与 Stream 优先级）. https://docs.nvidia.com/cuda/cuda-c-programming-guide/index.html
