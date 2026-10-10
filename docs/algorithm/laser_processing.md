@@ -2,7 +2,7 @@
 
 激光雷达（LiDAR，Light Detection and Ranging）是自动驾驶感知系统的核心传感器之一。它通过发射激光脉冲并测量反射时间（ToF，Time of Flight）来获取三维空间中物体的精确距离信息，进而生成**点云（Point Cloud）**数据。点云以毫米级精度描述车辆周围的三维几何结构，为目标检测、语义分割、定位建图等上游任务提供不可替代的基础信息。
 
-与摄像头相比，激光雷达不受光照条件影响，可在夜间、强光及低对比度场景下稳定工作；与毫米波雷达相比，激光雷达的角分辨率高出数十倍，能够精确描绘物体形状轮廓。目前主流车载激光雷达包括机械旋转式（Velodyne HDL-64E）、固态式（Intel RealSense L515）和混合固态式（Livox Avia），线数从16线到128线不等。
+与摄像头相比，激光雷达不受光照条件影响，可在夜间、强光及低对比度场景下稳定工作；与毫米波雷达相比，激光雷达的角分辨率高出数十倍，能够精确描绘物体形状轮廓。学术数据集和早期研发车辆常用机械旋转式激光雷达（如 KITTI 采用的 Velodyne HDL-64E）和混合固态式（如 Livox Avia）；Intel RealSense L515 等室内深度相机虽也采用固态 LiDAR 原理，但并非车规产品。当前量产乘用车以禾赛、速腾聚创等厂商的混合固态与数字化激光雷达为主，等效线数已从 128 线提升到数百乃至上千线，具体产品与市场格局见[传感器](../hardware/sensors.md)，本章只讨论点云的算法处理。
 
 ---
 
@@ -224,7 +224,27 @@ $$
 
 检测头包括：热力图头（分类）、偏移量头（亚像素中心修正）、高度头（$z$ 坐标）、尺寸头（$w, l, h$）、朝向头（$\sin\theta, \cos\theta$）和速度头（用于跟踪）。
 
-### 3.7 主流方法对比
+CenterPoint 的"中心热力图 + 速度回归 + 贪心最近距离跟踪"结构简单、易于部署，此后数年一直是学术界与工业界最常用的 LiDAR 检测基线之一，后续的稀疏骨干大多只替换其主干网络而保留类似的检测头。
+
+### 3.7 TransFusion：查询式检测头
+
+TransFusion（Bai et al., CVPR 2022）把 DETR 式的稀疏查询引入 LiDAR 检测：解码器第一层用一组稀疏目标查询从 LiDAR BEV 特征中预测初始框（查询从热力图峰值初始化），第二层再让这些查询通过注意力**自适应地**从图像特征中取信息。由于图像与点云之间是"软关联"而不是按标定矩阵硬投影，它对光照差和标定误差更鲁棒。TransFusion 也常被当作纯 LiDAR 检测器（TransFusion-L）使用，其融合部分见[传感器融合](sensor_fusion.md)。
+
+### 3.8 稀疏 Transformer 与全稀疏骨干
+
+2022 年以后，LiDAR 骨干的演进主线是**更稀疏、感受野更大、更易部署**：
+
+| 方法 | 出处 | 关键思想 |
+|------|------|---------|
+| FSD（Fully Sparse Detector） | NeurIPS 2022 | 全稀疏检测：先把点分组为实例再逐实例预测，计算量与点数近似线性、与感知范围无关 |
+| VoxelNeXt | CVPR 2023 | 直接在稀疏体素特征上预测目标，无需稀疏到稠密的转换，也无需 NMS |
+| DSVT | CVPR 2023 | 动态稀疏窗口注意力 + 旋转集合划分；不依赖定制 CUDA 算子，可用 TensorRT 部署（论文报告 27 Hz） |
+| LION | NeurIPS 2024 | 用线性 RNN（Mamba、RWKV、RetNet 等）替代窗口注意力，在更大的分组内做特征交互 |
+| Point Transformer V3（PTv3） | CVPR 2024 | 用点云**序列化**（空间填充曲线排序）替代 KNN 邻域搜索，感受野从 16 点扩大到 1024 点；相比 PTv2 速度提升约 3 倍、显存效率提升约 10 倍，在 20 余个室内外任务上取得领先 |
+
+PTv3 的设计哲学值得注意：作者明确表示"不追求注意力机制本身的创新"，而是认为**规模比精巧设计更重要**，把精确但昂贵的邻域搜索换成高效近似，从而能把模型和数据规模做大。这与视觉领域"简单结构 + 大规模数据"的趋势一致，也是下文点云预训练模型的基础。
+
+### 3.9 主流方法对比
 
 | 方法 | 输入表示 | 3D mAP（KITTI Car, Mod） | 推理速度 | 参数量 |
 |------|---------|------------------------|---------|-------|
@@ -232,7 +252,7 @@ $$
 | VoxelNet | 体素 | 65.11% | ~4 FPS | ~4.3 M |
 | SECOND | 稀疏体素 | 76.48% | ~20 FPS | ~5.3 M |
 | PointPillars | Pillar | 74.99% | >60 FPS | ~4.8 M |
-| CenterPoint | 体素/Pillar | 78.4%（nuScenes） | ~25 FPS | ~6.1 M |
+| CenterPoint | 体素/Pillar | —（未报告 KITTI；nuScenes test mAP 58.0 / NDS 65.5） | ~25 FPS | ~6.1 M |
 
 ---
 
@@ -366,14 +386,87 @@ Cylinder3D（Zhu et al., CVPR 2021）采用**柱坐标（Cylindrical Coordinates
 全景评估指标 **Panoptic Quality（PQ）** 定义为：
 
 $$
-PQ = \underbrace{\frac{\sum_{(p,g)\in TP} IoU(p,g)}{|TP|}}_{\text{Recognition Quality (RQ)}} \times \underbrace{\frac{|TP|}{|TP| + \frac{1}{2}|FP| + \frac{1}{2}|FN|}}_{\text{Segmentation Quality (SQ)}}
+PQ = \underbrace{\frac{\sum_{(p,g)\in TP} IoU(p,g)}{|TP|}}_{\text{Segmentation Quality (SQ)}} \times \underbrace{\frac{|TP|}{|TP| + \frac{1}{2}|FP| + \frac{1}{2}|FN|}}_{\text{Recognition Quality (RQ)}}
 $$
 
 ---
 
-## 7. 评估指标
+## 7. 点云基础模型与自监督预训练
 
-### 7.1 3D 目标检测指标
+3D 框和逐点语义标注极其昂贵，而量产车队每天产生海量无标注点云。借鉴图像领域的 MAE、DINO 等方法，点云自监督预训练在 2022 年后快速发展，目标是得到"一次预训练、多任务复用"的点云基础骨干。
+
+| 方法 | 出处 | 预训练任务 | 要点 |
+|------|------|-----------|------|
+| Occupancy-MAE | IEEE TIV | 掩码体素占用重建 | 按距离自适应掩码；论文报告可将 KITTI 车辆检测所需标注数据减半 |
+| ALSO | CVPR 2023 | 从稀疏点重建扫描表面（占用估计） | 单流结构，训练资源需求低，适用于不同型号 LiDAR |
+| UniPAD | CVPR 2024 | 3D 体渲染（可微渲染重建） | 同时适用于 LiDAR、相机和融合模型，分别提升 9.1 / 7.7 / 6.9 NDS |
+| Sonata | CVPR 2025 | 点云自蒸馏 | 指出点云自监督易陷入"几何捷径"，通过遮蔽空间信息、加强对输入特征的依赖来解决；基于 PTv3 骨干 |
+| Concerto | NeurIPS 2025 | 3D 自蒸馏 + 2D–3D 跨模态联合嵌入 | 线性探测优于单独的 2D 或 3D 自监督模型；可线性映射到 CLIP 语言空间，支持开放世界感知 |
+
+从 Occupancy-MAE、ALSO 到 UniPAD，预训练任务越来越接近"重建 3D 场景"本身，这与[占用网络](occupancy.md)和[世界模型](world_models.md)的思路相通。Sonata、Concerto（均出自 Pointcept 团队）则代表另一条路线：把 DINO 式自蒸馏搬到点云上，追求**线性探测即可用**的通用表征，并开始与图像基础模型对齐。需要注意，Sonata 和 Concerto 的主要评测集中在室内场景（如 ScanNet），在大规模室外驾驶数据上的收益仍有待更多验证。
+
+---
+
+## 8. 相机–激光雷达 BEV 融合
+
+点云几何精确但语义稀疏，图像语义丰富但缺乏深度。2022 年以来，**在 BEV 空间做特征级融合**成为多模态 3D 感知的标准做法，代表工作是 BEVFusion（MIT，ICRA 2023）：
+
+```mermaid
+flowchart LR
+    C[多相机图像] --> CE[图像编码器]
+    CE --> VT[视图变换<br/>LSS 深度分布 + 优化的 BEV Pooling]
+    VT --> CB[相机 BEV 特征]
+    L[LiDAR 点云] --> LE[稀疏体素编码器<br/>VoxelNet / SECOND]
+    LE --> LB[LiDAR BEV 特征]
+    CB --> F[卷积融合器]
+    LB --> F
+    F --> H1[3D 检测头]
+    F --> H2[BEV 地图分割头]
+```
+
+BEVFusion 的核心论点是：此前主流的"点级融合"（把图像特征贴到 LiDAR 点上）丢失了图像的语义稠密性，而在共享 BEV 空间中融合能同时保留几何与语义信息。论文还发现相机到 BEV 的视图变换（BEV Pooling）是主要效率瓶颈，优化后时延降低 40 倍以上。由于融合发生在任务无关的 BEV 特征上，检测、地图分割等任务几乎无需修改结构即可共用同一融合骨干。
+
+与之互补的是 TransFusion 式的**查询级融合**（见 3.7 节）：先由 LiDAR 生成目标查询，再让查询通过注意力到图像中取特征，对标定误差更鲁棒。两类方法的详细对比、早/中/晚期融合的取舍见[传感器融合](sensor_fusion.md)；把融合特征进一步扩展为三维语义占用的方法见[占用网络](occupancy.md)。
+
+---
+
+## 9. 远距离感知与 4D 毫米波雷达点云
+
+### 9.1 远距离检测
+
+高速场景下，以 120 km/h 行驶的车辆每秒前进约 33 m，留给感知–规划的距离余量要求检测范围达到 150–200 m 以上。远距离带来两个问题：
+
+1. **点云极度稀疏**：远处目标可能只有寥寥数个点，单帧几乎无法分类，更依赖多帧累积（第 4 节）和图像辅助。
+2. **稠密 BEV 不可扩展**：稠密特征图的计算量和显存随感知范围平方增长。FSD 论文以 Argoverse 2（感知范围 200 m）与 Waymo Open（75 m）对比说明了这一点：全稀疏结构的开销与点数近似线性、与范围无关，在 200 m 范围上比稠密版本快 2.4 倍。
+
+因此，远距离 LiDAR 检测普遍转向第 3.8 节的全稀疏骨干；纯视觉侧也有 Far3D 等稀疏查询方法面向 150 m 范围（见[图像感知与处理](image_processing.md)）。
+
+### 9.2 4D 成像毫米波雷达点云
+
+4D 成像雷达在传统雷达"距离–速度–方位角"之外增加了俯仰角测量，输出带有**多普勒速度**和 RCS（雷达散射截面）的稀疏点云，硬件原理见[传感器](../hardware/sensors.md)。与 LiDAR 点云相比：
+
+| 特性 | LiDAR 点云 | 4D 雷达点云 |
+|------|-----------|-----------|
+| 点密度 | 高 | 低（远比 LiDAR 稀疏，且噪声与多径虚警多） |
+| 速度信息 | 无（需多帧差分） | 每点直接测量径向多普勒速度 |
+| 恶劣天气 | 雨、雾、雪中性能下降 | 鲁棒 |
+| 角分辨率 | 高 | 较低 |
+
+算法上，4D 雷达点云通常复用 PointPillars 等 Pillar / 体素检测器，并把多普勒速度、RCS 作为额外的点特征；也有方法直接处理更原始的 4D 雷达张量（4DRT）。K-Radar 数据集（NeurIPS 2022 Datasets & Benchmarks）提供了雾、雨、雪等恶劣天气下的 4D 雷达张量与 3D 框标注，其基线实验表明高度信息对雷达 3D 检测至关重要，且 4D 雷达在恶劣天气下比 LiDAR 更鲁棒。实践中，4D 雷达更多作为相机 / LiDAR 的补充，在融合框架中提供速度和全天候冗余。
+
+---
+
+## 10. 量产现状与发展趋势
+
+- **硬件侧**：车载 LiDAR 价格已大幅下降，正在下沉到更低价位车型；国内禾赛、速腾聚创等厂商占据主要份额，数字化（SPAD-SoC）架构使等效线数大幅提升。点云密度的提高直接利好远距离检测和小目标识别，但也增加了骨干的计算负担——这正是稀疏骨干受重视的原因之一。具体产品与市场数据见[传感器](../hardware/sensors.md)。
+- **算法侧**：与相机感知类似，LiDAR 感知正被并入端到端模型——点云或融合后的 BEV / 稀疏特征作为端到端网络的输入，3D 检测、占用等任务转为辅助监督（见[端到端自动驾驶](end_to_end.md)）。
+- **路线之争**：Tesla 坚持纯视觉，Waymo 以及许多中国车企的高阶智驾车型则保留 LiDAR 作为几何真值与安全冗余。即使是纯视觉方案，LiDAR 点云也常被用于离线生成深度 / 占用真值和验证感知结果，因此本章的点云处理技术在两条路线中都不可或缺。
+
+---
+
+## 11. 评估指标
+
+### 11.1 3D 目标检测指标
 
 **3D IoU（三维交并比）**定义为两个三维旋转框体积之交与之并的比值：
 
@@ -391,7 +484,7 @@ $$
 
 **平均 AP（mAP）**为所有目标类别 AP 的均值。
 
-### 7.2 主流数据集评估指标对比
+### 11.2 主流数据集评估指标对比
 
 | 数据集 | 主要指标 | IoU 阈值 | 类别数 | 备注 |
 |--------|---------|---------|-------|------|
@@ -407,7 +500,7 @@ $$
 
 其中 $\mathcal{M}$ 包含平移误差（ATE）、尺度误差（ASE）、朝向误差（AOE）、速度误差（AVE）和属性误差（AAE）共5项。
 
-### 7.3 语义分割指标
+### 11.3 语义分割指标
 
 **平均交并比（mIoU）**为各类别 IoU 的均值，是点云语义分割最通用的评估指标：
 
@@ -428,3 +521,17 @@ $$
 5. Yin, T., Zhou, X., & Krahenbuhl, P. (2021). **Center-based 3D Object Detection and Tracking**. *CVPR 2021*.
 6. Zhang, J., & Singh, S. (2014). **LOAM: Lidar Odometry and Mapping in Real-time**. *RSS 2014*.
 7. Shan, T., Englot, B., Meyers, D., Wang, W., Ratti, C., & Rus, D. (2020). **LIO-SAM: Tightly-coupled Lidar Inertial Odometry via Smoothing and Mapping**. *IROS 2020*.
+8. Bai, X., Hu, Z., Zhu, X., et al. (2022). **TransFusion: Robust LiDAR-Camera Fusion for 3D Object Detection with Transformers**. *CVPR 2022*. [arXiv:2203.11496](https://arxiv.org/abs/2203.11496)
+9. Liu, Z., Tang, H., Amini, A., et al. (2023). **BEVFusion: Multi-Task Multi-Sensor Fusion with Unified Bird's-Eye View Representation**. *ICRA 2023*. [arXiv:2205.13542](https://arxiv.org/abs/2205.13542)
+10. Fan, L., Wang, F., Wang, N., & Zhang, Z. (2022). **Fully Sparse 3D Object Detection**. *NeurIPS 2022*. [arXiv:2207.10035](https://arxiv.org/abs/2207.10035)
+11. Chen, Y., Liu, J., Zhang, X., Qi, X., & Jia, J. (2023). **VoxelNeXt: Fully Sparse VoxelNet for 3D Object Detection and Tracking**. *CVPR 2023*. [arXiv:2303.11301](https://arxiv.org/abs/2303.11301)
+12. Wang, H., Shi, C., Shi, S., et al. (2023). **DSVT: Dynamic Sparse Voxel Transformer with Rotated Sets**. *CVPR 2023*. [arXiv:2301.06051](https://arxiv.org/abs/2301.06051)
+13. Liu, Z., Hou, J., Wang, X., et al. (2024). **LION: Linear Group RNN for 3D Object Detection in Point Clouds**. *NeurIPS 2024*. [arXiv:2407.18232](https://arxiv.org/abs/2407.18232)
+14. Wu, X., Jiang, L., Wang, P.-S., et al. (2024). **Point Transformer V3: Simpler, Faster, Stronger**. *CVPR 2024*. [arXiv:2312.10035](https://arxiv.org/abs/2312.10035)
+15. Wu, X., DeTone, D., Frost, D., et al. (2025). **Sonata: Self-Supervised Learning of Reliable Point Representations**. *CVPR 2025*. [arXiv:2503.16429](https://arxiv.org/abs/2503.16429)
+16. Zhang, Y., Wu, X., Lao, Y., et al. (2025). **Concerto: Joint 2D-3D Self-Supervised Learning Emerges Spatial Representations**. *NeurIPS 2025*. [arXiv:2510.23607](https://arxiv.org/abs/2510.23607)
+17. Min, C., Xu, X., Zhao, D., et al. **Occupancy-MAE: Self-supervised Pre-training Large-scale LiDAR Point Clouds with Masked Occupancy Autoencoders**. *IEEE TIV*. [arXiv:2206.09900](https://arxiv.org/abs/2206.09900)
+18. Boulch, A., Sautier, C., Michele, B., et al. (2023). **ALSO: Automotive Lidar Self-supervision by Occupancy estimation**. *CVPR 2023*. [arXiv:2212.05867](https://arxiv.org/abs/2212.05867)
+19. Yang, H., Zhang, S., Huang, D., et al. (2024). **UniPAD: A Universal Pre-training Paradigm for Autonomous Driving**. *CVPR 2024*. [arXiv:2310.08370](https://arxiv.org/abs/2310.08370)
+20. Paek, D.-H., Kong, S.-H., & Wijaya, K. T. (2022). **K-Radar: 4D Radar Object Detection for Autonomous Driving in Various Weather Conditions**. *NeurIPS 2022 Datasets and Benchmarks*. [arXiv:2206.08171](https://arxiv.org/abs/2206.08171)
+21. Pointcept: A Codebase for Point Cloud Perception Research. [GitHub](https://github.com/Pointcept/Pointcept)

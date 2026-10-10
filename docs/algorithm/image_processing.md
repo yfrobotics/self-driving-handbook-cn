@@ -1,6 +1,6 @@
 # 图像感知与处理
 
-视觉感知是自动驾驶系统的核心能力之一。摄像头作为最接近人类视觉的传感器，以低成本、高分辨率和丰富语义信息的优势，在自动驾驶感知栈中扮演着不可替代的角色。本章系统梳理从传统方法到前沿深度学习算法的主要技术路线，涵盖目标检测、语义分割、车道线检测、深度估计以及 BEV（鸟瞰视角）感知范式。
+视觉感知是自动驾驶系统的核心能力之一。摄像头作为最接近人类视觉的传感器，以低成本、高分辨率和丰富语义信息的优势，在自动驾驶感知栈中扮演着不可替代的角色。本章系统梳理从传统方法到前沿深度学习算法的主要技术路线，涵盖目标检测、语义分割、车道线检测、深度估计、BEV（鸟瞰视角）感知范式，以及 2023 年以来的稀疏查询检测、在线矢量地图、视觉基础模型与开放词汇检测等新进展。
 
 
 ## 1. 视觉感知在自动驾驶中的地位
@@ -79,7 +79,7 @@ $$L_{RPN} = \frac{1}{N_{cls}} \sum_i L_{cls}(p_i, p_i^*) + \lambda \frac{1}{N_{r
 
 #### YOLO 系列（YOLOv8）
 
-YOLO（You Only Look Once）将检测问题转化为单次前向传播的回归问题，速度极快。YOLOv8 是 Ultralytics 推出的最新版本，采用解耦检测头（Decoupled Head），将分类和回归分支分离，并引入 DFL（Distribution Focal Loss）进行边界框精细回归。
+YOLO（You Only Look Once）将检测问题转化为单次前向传播的回归问题，速度极快。YOLOv8（2023）是 Ultralytics 推出的代表性版本（此后又迭代出 YOLO11 等后续版本），采用解耦检测头（Decoupled Head），将分类和回归分支分离，并引入 DFL（Distribution Focal Loss）进行边界框精细回归。
 
 YOLOv8 网络结构示意：
 
@@ -125,7 +125,7 @@ $$\mathcal{L}_{Hungarian} = \sum_{i=1}^{N} \left[ -\log \hat{p}_{\hat{\sigma}(i)
 
 #### DINO（DETR with Improved DeNoising Anchor Boxes）
 
-DINO 在 DETR 基础上引入对比去噪训练（CDN）和混合匹配策略，大幅提升收敛速度和检测精度，在 COCO 上达到 63.3 AP，是当前最强的 Transformer 检测器之一。
+DINO 在 DETR 基础上引入对比去噪训练（CDN）和混合匹配策略，大幅提升收敛速度和检测精度，在 COCO 上达到 63.3 AP，是 DETR 系列走向实用的关键一步；后文的 StreamPETR、Sparse4D 等稀疏查询式 3D 检测器以及 Grounding DINO 等开放词汇检测器都沿用了这一类查询–匹配框架。
 
 ### 2.4 3D 目标检测：BEV 相机方案
 
@@ -141,7 +141,7 @@ PETR 的核心思路：对图像特征图的每个像素，生成对应的 3D �
 
 $$F_{PETR} = F_{img} \oplus \text{MLP}(PE_{3D})$$
 
-其中 $PE_{3D}$ 由相机内外参将图像坐标反投影到 3D 空间中得到，cross-attention 机制使每个 object query 能够聚合来自多视角的相关特征。
+其中 $PE_{3D}$ 由相机内外参将图像坐标反投影到 3D 空间中得到，cross-attention 机制使每个 object query 能够聚合来自多视角的相关特征。PETR 不显式构建稠密 BEV 特征图，是"稀疏查询式"路线的起点，其后续发展见下文第 7.2 节。
 
 
 ## 3. 语义分割与实例分割
@@ -387,7 +387,7 @@ LSS 的核心优势是深度预测完全由数据驱动，可以端到端训练�
 
 ### 6.4 多任务统一 BEV 输出
 
-现代 BEV 感知框架（如 BEVFusion、UniAD）在同一 BEV 特征图上联合输出多任务结果：
+现代 BEV 感知框架（如 BEVFusion、UniAD）在同一 BEV 特征图上联合输出多任务结果（相机–LiDAR 的 BEV 融合详见[传感器融合](sensor_fusion.md)）：
 
 ```
 多相机图像 [N x C x H x W]
@@ -408,9 +408,111 @@ BEV 特征图 [C x X x Y]
 多任务共享 BEV 特征，大幅降低计算开销，且各任务之间的特征共享有助于相互约束和提升。
 
 
-## 7. 评估指标
+## 7. BEV 之后：稀疏化、时序化与基础模型（2023–2026）
 
-### 7.1 指标汇总
+2022 年的 BEVFormer、BEVDet 确立了"多相机 → BEV"范式。此后三年，相机感知主要沿四条主线演进：**稀疏查询替代稠密 BEV**、**长时序融合**、**在线矢量地图替代离线高精地图**，以及**通用视觉基础模型进入骨干网络**。2025–2026 年，这些模块又被大规模并入端到端模型。
+
+```mermaid
+flowchart LR
+    A[多相机图像序列] --> B[图像骨干<br/>ResNet / VoVNet<br/>DINOv2 / DINOv3 预训练]
+    B --> C1[稠密 BEV 路线<br/>LSS / BEVFormer v2]
+    B --> C2[稀疏查询路线<br/>StreamPETR / Sparse4D]
+    C1 --> D[时序融合<br/>BEV 对齐叠加 / 查询逐帧传递]
+    C2 --> D
+    D --> E1[3D 检测与跟踪]
+    D --> E2[在线矢量地图<br/>MapTR / StreamMapNet]
+    D --> E3[占用网络]
+    E1 --> F[预测与规划<br/>或端到端规划头]
+    E2 --> F
+    E3 --> F
+```
+
+### 7.1 BEVFormer v2：让 BEV 检测器用上现代图像骨干
+
+早期 BEV 检测器高度依赖经过深度任务预训练的特定骨干（如 VoVNet），直接换成更大的通用骨干往往收敛困难。BEVFormer v2（Yang et al., CVPR 2023）引入**透视视角监督（Perspective Supervision）**：在图像平面增加一个 3D 检测头直接监督骨干，并把透视头产生的候选框作为 BEV 头的查询输入，形成两阶段检测器。这样骨干的优化不再只依赖经过视图变换后的稀疏梯度，收敛更快，也能适配各种传统与现代图像骨干。它的意义在于打通了"大规模预训练图像骨干 → BEV 感知"的通道，为后文视觉基础模型的接入铺路。
+
+### 7.2 稀疏查询式 3D 检测
+
+稠密 BEV 特征图的计算量随感知范围平方增长（$X \times Y$ 网格），而场景中真正需要关注的目标只有几十到几百个。**稀疏查询式（Sparse Query-based）**方法沿用 DETR 思路：维护一组 3D 查询（或 3D 锚框），每个查询直接到多视角图像特征中采样，完全不构建稠密 BEV。
+
+| 方法 | 年份 / 出处 | 核心思想 |
+| --- | --- | --- |
+| PETR / PETRv2 | ECCV 2022 / ICCV 2023 | 3D 位置编码注入图像特征；v2 加入时序并统一检测、分割与 3D 车道线 |
+| StreamPETR | ICCV 2023 | 以目标为中心的时序建模：查询逐帧传递长时历史，加入运动感知 LayerNorm |
+| Sparse4D | arXiv 2022 | 3D 锚框 + 多视角、多尺度、多时刻的可变形关键点采样 |
+| Sparse4D v2 | arXiv 2023 | 递归式时序融合，时序计算复杂度从 $O(T)$ 降为 $O(1)$ |
+| Sparse4D v3 | arXiv 2023 | 时序实例去噪 + 质量估计 + 解耦注意力，并在推理时直接分配实例 ID，把检测器扩展为跟踪器 |
+| Far3D | AAAI 2024 | 用 2D 检测先验生成 3D 自适应查询，面向 150 m 远距离检测 |
+
+几个值得记住的结论（均来自论文自报的 nuScenes 结果）：
+
+- **StreamPETR** 是首个在 nuScenes 上达到与 LiDAR 方法相当水平的在线多视角方法（67.6% NDS、65.3% AMOTA），轻量版在 45.0% mAP 下达到 31.7 FPS。
+- **Sparse4D v3** 最佳模型在 nuScenes test 上达到 71.9% NDS 和 67.7% AMOTA；以 ResNet50 为骨干时，mAP / NDS / AMOTA 分别为 46.9% / 56.1% / 49.0%。
+- 查询天然携带身份信息，**检测与跟踪可以在同一个网络里完成**，省去传统"检测 + 卡尔曼滤波 + 匈牙利匹配"的后处理（对比[传感器融合](sensor_fusion.md)中的多目标跟踪流程）。
+
+稀疏表示随后被直接用于端到端规划：SparseDrive 就是在 Sparse4D 式的稀疏实例与地图表示上接预测与规划头（见[端到端自动驾驶](end_to_end.md)）。
+
+### 7.3 时序融合的两种范式
+
+时序信息对估计速度、补全遮挡目标至关重要。目前主要有两种做法：
+
+| 范式 | 代表方法 | 做法 | 特点 |
+| --- | --- | --- | --- |
+| BEV 级（稠密）时序 | BEVFormer、BEVDet4D、SOLOFusion | 用自车位姿把历史 BEV 特征对齐到当前帧后融合 | 实现直观；历史帧越多，显存与计算越大 |
+| 查询级（以目标为中心）时序 | StreamPETR、Sparse4D v2/v3 | 只把上一帧的少量目标查询（或实例特征）传递到当前帧 | 每帧开销基本恒定，可融合很长的历史；需处理目标自身运动 |
+
+!!! tip "工程上的选择"
+    查询级的递归时序融合每帧只需传递少量实例特征，计算和显存都不随历史长度增长，更适合车端部署；但它对查询的初始化、目标进出视野和自身运动建模更敏感。Sparse4D v2 论文明确把"从 $O(T)$ 到 $O(1)$"作为递归融合的首要收益。
+
+### 7.4 在线矢量地图构建
+
+高精地图成本高、更新慢，2023 年起"重感知、轻地图"成为国内量产方案的主流叙事，其技术基础就是**在线矢量化地图构建（Online Vectorized HD Map Construction）**：由车端网络实时输出车道线、道路边界、人行横道等矢量元素（有序点集 / 折线），而不是栅格分割掩码。
+
+- **MapTR**（Liao et al., ICLR 2023）：把每个地图元素建模为**带一组等价排列的点集**（例如一条闭合的人行横道多边形，从任一顶点出发、任一方向遍历都是同一个元素），配合层级查询和层级二分匹配，实现端到端矢量地图输出。
+- **MapTRv2**（IJCV 2024）：加入一对多辅助匹配与稠密监督以加快收敛，在 nuScenes 和 Argoverse 2 上实时运行。
+- **StreamMapNet**（WACV 2024）：引入长序列流式时序建模，提升遮挡场景和大范围建图的稳定性；论文同时指出 nuScenes / Argoverse 2 的原始划分存在训练集与验证集地理位置重叠的问题，提出按地理区域重新划分的评测协议。
+
+在线地图的输出可直接作为规划输入，也被 UniAD、VAD 等端到端模型作为中间任务（见[端到端自动驾驶](end_to_end.md)）。
+
+### 7.5 视觉基础模型骨干
+
+自监督或大规模弱监督预训练的**视觉基础模型（Vision Foundation Model）**正在取代 ImageNet 分类预训练，成为感知骨干和数据工具链的起点：
+
+| 模型 | 发布方 / 时间 | 能力 | 在自动驾驶中的典型用法 |
+| --- | --- | --- | --- |
+| DINOv2 | Meta，2023 | 自监督学习的通用图像特征，无需微调即可用于分类、分割、深度 | 作为 BEV / 占用 / 端到端模型的预训练骨干；特征蒸馏到车端小模型 |
+| DINOv3 | Meta，2025 | 进一步扩大数据与模型规模，提出 Gram anchoring 解决长时间训练中稠密特征退化问题 | 高质量稠密特征，适合分割、深度、3D 对应等稠密任务 |
+| SAM | Meta，2023 | 可提示分割（点 / 框提示） | 离线自动标注、掩码生成 |
+| SAM 2 | Meta，2024 | 扩展到视频，带记忆模块的可提示分割与跟踪 | 视频序列的标注传播 |
+| SAM 3 | Meta，2025 | 以短名词短语或示例图像为"概念提示"，检测、分割并跟踪所有匹配实例 | 按文字检索长尾目标（如"施工锥桶""倒地的自行车"） |
+| Depth Anything V2 | 2024 | 通用单目相对深度估计 | 伪深度标签、深度先验 |
+
+需要注意，这类模型参数量大，**很少直接部署在车端**。更常见的做法是：(1) 用作云端自动标注和数据挖掘工具（见[数据管线](data_pipeline.md)）；(2) 作为教师模型，通过特征蒸馏把表征能力迁移到车端骨干；(3) 作为预训练初始化。这与 BEVFormer v2 要解决的"BEV 检测器能否吃到现代骨干红利"是同一个问题。
+
+### 7.6 开放词汇检测
+
+传统检测器只能识别训练时定义的固定类别（nuScenes 的 10 类），而道路上的长尾目标（掉落的货物、异形工程车、动物）无穷无尽。**开放词汇检测（Open-Vocabulary Detection）**借助图文对齐，让检测器按任意文本描述检测目标：
+
+- **Grounding DINO**（Liu et al., ECCV 2024）：在 DINO 检测器中融合语言，实现按文本提示的开放集检测。
+- **YOLO-World**（Cheng et al., CVPR 2024）：把开放词汇能力带到 YOLO 系列，强调实时性。
+- **SAM 3**（2025）：把检测、分割、跟踪统一在"概念提示"之下。
+
+在自动驾驶中，开放词汇检测目前主要用于**离线**场景：按文字检索海量路采数据中的长尾片段、生成候选标注、构建 corner case 测试集。车端的长尾处理则更多依赖不区分类别的[占用网络](occupancy.md)，以及引入语言推理的 [VLM / VLA 方案](../vlm/index.md)。
+
+### 7.7 产业趋势：感知被并入端到端模型
+
+2025–2026 年，量产方案普遍从"感知 → 预测 → 规划"的模块化流水线转向端到端或 VLA 架构（Tesla FSD V14、Waymo 基础模型、国内多家车企的 VLA 方案，详见[端到端自动驾驶](end_to_end.md)）。这对视觉感知的影响主要有三点：
+
+1. **感知输出从"接口"变成"中间表征"**：3D 框、矢量地图、占用不再是下游模块的唯一输入，而是作为辅助监督任务，帮助端到端网络学到可解释的中间特征。
+2. **稀疏、时序化的表示更受青睐**：查询级表示便于与预测、规划头共享注意力，这也是 SparseDrive 等方法沿用 Sparse4D 思路的原因。
+3. **通用几何表示取代封闭类别**：[占用网络](occupancy.md)用"是否被占用"统一处理已知与未知障碍物，弥补了 3D 框在长尾目标上的不足。
+
+因此，本章介绍的检测、分割、深度与 BEV 技术并没有过时——它们仍是端到端模型的组成部分、训练信号和安全校验手段，只是不再以独立模块的形式出现。
+
+
+## 8. 评估指标
+
+### 8.1 指标汇总
 
 | 指标 | 全称 | 计算公式 | 适用任务 |
 | --- | --- | --- | --- |
@@ -421,7 +523,7 @@ BEV 特征图 [C x X x Y]
 | NDS | nuScenes Detection Score | 综合 mAP + 5 项属性误差 | 3D 目标检测（nuScenes） |
 | PQ | Panoptic Quality | $SQ \times RQ$ | 全景分割 |
 
-### 7.2 指标说明
+### 8.2 指标说明
 
 **mAP（目标检测）**：对每个类别计算 Precision-Recall 曲线下面积（AP），再对所有类别取平均。COCO 数据集在 IoU 阈值 0.5 至 0.95（步长 0.05）上取平均，记为 $\text{AP}^{COCO}$。
 
@@ -434,7 +536,7 @@ BEV 特征图 [C x X x Y]
 $$NDS = \frac{1}{10} \left[ 5 \cdot mAP + \sum_{mTP \in \mathbb{TP}} (1 - \min(1, mTP)) \right]$$
 
 
-## 8. 参考资料
+## 9. 参考资料
 
 1. S. Ren, K. He, R. Girshick, J. Sun. **Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks**. NeurIPS, 2015.
 
@@ -447,3 +549,35 @@ $$NDS = \frac{1}{10} \left[ 5 \cdot mAP + \sum_{mTP \in \mathbb{TP}} (1 - \min(1
 5. J. Philion, S. Fidler. **Lift, Splat, Shoot: Encoding Images from Arbitrary Camera Rigs by Implicitly Unprojecting to 3D**. ECCV, 2020.
 
 6. C. Godard, O. Mac Aodha, M. Firman, G. J. Brostow. **Digging Into Self-Supervised Monocular Depth Estimation (MonoDepth2)**. ICCV, 2019.
+
+7. C. Yang, Y. Chen, H. Tian et al. **BEVFormer v2: Adapting Modern Image Backbones to Bird's-Eye-View Recognition via Perspective Supervision**. CVPR, 2023. [arXiv:2211.10439](https://arxiv.org/abs/2211.10439)
+
+8. Y. Liu, J. Yan, F. Jia et al. **PETRv2: A Unified Framework for 3D Perception from Multi-Camera Images**. ICCV, 2023. [arXiv:2206.01256](https://arxiv.org/abs/2206.01256)
+
+9. S. Wang, Y. Liu, T. Wang et al. **Exploring Object-Centric Temporal Modeling for Efficient Multi-View 3D Object Detection (StreamPETR)**. ICCV, 2023. [arXiv:2303.11926](https://arxiv.org/abs/2303.11926)
+
+10. X. Lin, T. Lin, Z. Pei et al. **Sparse4D: Multi-view 3D Object Detection with Sparse Spatial-Temporal Fusion**. [arXiv:2211.10581](https://arxiv.org/abs/2211.10581); **Sparse4D v2: Recurrent Temporal Fusion with Sparse Model**. [arXiv:2305.14018](https://arxiv.org/abs/2305.14018); **Sparse4D v3: Advancing End-to-End 3D Detection and Tracking**. [arXiv:2311.11722](https://arxiv.org/abs/2311.11722)
+
+11. X. Jiang, S. Li, Y. Liu et al. **Far3D: Expanding the Horizon for Surround-view 3D Object Detection**. AAAI, 2024. [arXiv:2308.09616](https://arxiv.org/abs/2308.09616)
+
+12. B. Liao, S. Chen, X. Wang et al. **MapTR: Structured Modeling and Learning for Online Vectorized HD Map Construction**. ICLR, 2023. [arXiv:2208.14437](https://arxiv.org/abs/2208.14437)
+
+13. B. Liao, S. Chen, Y. Zhang et al. **MapTRv2: An End-to-End Framework for Online Vectorized HD Map Construction**. IJCV, 2024. [arXiv:2308.05736](https://arxiv.org/abs/2308.05736)
+
+14. T. Yuan, Y. Liu, Y. Wang et al. **StreamMapNet: Streaming Mapping Network for Vectorized Online HD Map Construction**. WACV, 2024. [arXiv:2308.12570](https://arxiv.org/abs/2308.12570)
+
+15. M. Oquab, T. Darcet, T. Moutakanni et al. **DINOv2: Learning Robust Visual Features without Supervision**. 2023. [arXiv:2304.07193](https://arxiv.org/abs/2304.07193)
+
+16. O. Siméoni, H. V. Vo, M. Seitzer et al. **DINOv3**. 2025. [arXiv:2508.10104](https://arxiv.org/abs/2508.10104)
+
+17. A. Kirillov, E. Mintun, N. Ravi et al. **Segment Anything**. ICCV, 2023. [arXiv:2304.02643](https://arxiv.org/abs/2304.02643)
+
+18. N. Ravi, V. Gabeur, Y.-T. Hu et al. **SAM 2: Segment Anything in Images and Videos**. 2024. [arXiv:2408.00714](https://arxiv.org/abs/2408.00714)
+
+19. N. Carion, L. Gustafson, Y.-T. Hu et al. **SAM 3: Segment Anything with Concepts**. 2025. [arXiv:2511.16719](https://arxiv.org/abs/2511.16719)
+
+20. L. Yang, B. Kang, Z. Huang et al. **Depth Anything V2**. 2024. [arXiv:2406.09414](https://arxiv.org/abs/2406.09414)
+
+21. S. Liu, Z. Zeng, T. Ren et al. **Grounding DINO: Marrying DINO with Grounded Pre-Training for Open-Set Object Detection**. ECCV, 2024. [arXiv:2303.05499](https://arxiv.org/abs/2303.05499)
+
+22. T. Cheng, L. Song, Y. Ge et al. **YOLO-World: Real-Time Open-Vocabulary Object Detection**. CVPR, 2024. [arXiv:2401.17270](https://arxiv.org/abs/2401.17270)
