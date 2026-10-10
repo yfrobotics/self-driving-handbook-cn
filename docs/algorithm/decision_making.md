@@ -34,6 +34,18 @@
 - **场景多样性**：从高速直道到复杂城区，驾驶场景的组合几乎是无限的，难以穷举所有情况进行规则编码。
 - **可解释性与安全性**：决策系统的输出必须可追溯、可验证，以满足功能安全标准（如 ISO 26262）的要求。
 
+### 1.3 方法演进：从手写规则到学习型规划器
+
+决策方法大致经历了三个阶段，但后一阶段并没有完全取代前一阶段：
+
+| 阶段 | 代表方法 | 主要特点 |
+| --- | --- | --- |
+| 规则与状态机 | FSM、行为树、代价函数、间隙接受 | 可解释、易审计，但难以覆盖长尾场景 |
+| 不确定性与交互建模 | MPDM、POMDP、博弈论规划 | 显式建模他车意图与反应，计算量大、依赖人工建模 |
+| 学习型规划 | 模仿学习、强化学习、联合预测-规划、端到端 / VLA | 从数据中学习策略，泛化潜力大，但闭环鲁棒性与可验证性仍是难点 |
+
+2023 年以来的一个重要教训是：在 nuPlan 等闭环基准上，精心设计的**规则基线**长期与学习型规划器打平甚至领先（见第 10 节）；而 2025–2026 年的量产系统普遍采用"**学习型主规划器 + 规则 / 形式化安全校验与兜底**"的组合（见第 12 节）。本页先介绍仍然有效的经典方法（第 3–9 节），再介绍学习型决策的最新进展（第 7、8、10–12 节）。
+
 
 ## 2. 决策层次结构
 
@@ -61,26 +73,29 @@ $$C_{route} = w_d \cdot d + w_t \cdot t + w_r \cdot r_{toll} + w_e \cdot e_{ener
 
 ### 2.4 三层架构示意图
 
-```
-┌─────────────────────────────────────────────────────────┐
-│              任务规划（Mission Planning）                │
-│   输入：地图 + 目的地    输出：参考路线（Road Graph）    │
-│   时间尺度：分钟～小时   方法：A*, Dijkstra             │
-└─────────────────────────┬───────────────────────────────┘
-                          │ 参考路线
-┌─────────────────────────▼───────────────────────────────┐
-│              行为规划（Behavior Planning）               │
-│   输入：感知 + 预测      输出：驾驶行为指令              │
-│   时间尺度：秒级         方法：FSM, MPDM, POMDP, RL     │
-└─────────────────────────┬───────────────────────────────┘
-                          │ 行为指令
-┌─────────────────────────▼───────────────────────────────┐
-│              运动规划（Motion Planning）                 │
-│   输入：行为指令 + 环境  输出：时空轨迹                  │
-│   时间尺度：毫秒～秒     方法：Frenet, Lattice, MPC      │
-└─────────────────────────────────────────────────────────┘
+下图给出经典三层决策架构，以及 2025–2026 年量产系统中常见的"学习型规划器 + 安全校验 / 兜底"在其中的位置：
+
+```mermaid
+flowchart TD
+    MAP["地图 + 目的地 + 实时交通"] --> MP
+    PER["感知 + 预测"] --> BP
+    PER --> MO
+
+    MP["任务规划 Mission Planning<br/>分钟～小时级<br/>A*、Dijkstra"] -->|参考路线| BP
+    BP["行为规划 Behavior Planning<br/>秒级<br/>FSM、MPDM、POMDP、博弈论、RL"] -->|行为指令| MO
+    MO["运动规划 Motion Planning<br/>毫秒～秒级<br/>Frenet、Lattice、MPC"] --> CAND
+
+    LP["学习型规划器 / 端到端模型<br/>（可替代或合并行为层与运动层）"] -.->|候选轨迹| CAND
+    PER -.-> LP
+    MP -.->|导航指令| LP
+
+    CAND["候选轨迹"] --> SAFE{"安全校验层<br/>RSS / 碰撞检查 / 交规约束"}
+    SAFE -->|通过| CTRL["控制执行"]
+    SAFE -->|拒绝或超时| FB["规则兜底轨迹<br/>减速、靠边、最小风险状态"]
+    FB --> CTRL
 ```
 
+虚线表示学习型路线：它可以替代行为层与运动层，也可以只给出候选轨迹，由规则规划器打分或修正。无论采用哪种路线，最终输出都要经过独立的安全校验层。
 
 ## 3. 有限状态机（FSM）
 
@@ -197,7 +212,7 @@ $$a^* = \arg\min_{a_i} C(a_i) = \arg\min_{a_i} \left[ w_s \cdot C_{safety} + w_e
 
 ## 5. MPDM（多策略并行决策模型）
 
-MPDM（Multipolicy Decision Making）是斯坦福大学提出的一种面向城区驾驶的决策框架，通过对有限策略集合进行前向仿真来选择最优策略。
+MPDM（Multipolicy Decision Making）是密歇根大学（Edwin Olson、Ryan Eustice 团队）提出的一种面向城区驾驶的决策框架，通过对有限策略集合进行前向仿真来选择最优策略。
 
 ### 5.1 策略集合定义
 
@@ -335,6 +350,37 @@ $$r_t = r_{safe} + w_e \cdot r_{eff} + w_c \cdot r_{comf} + w_r \cdot r_{rule}$$
 奖励塑形（Reward Shaping）时需注意：过强的安全惩罚会使策略极度保守，过强的效率奖励会导致激进驾驶。
 
 
+!!! tip "奖励越简单，越容易扩展"
+    CaRL（CoRL 2025）发现：常见的多项塑形奖励在增大 PPO mini-batch 后无法被有效优化，限制了训练规模。CaRL 改用以**路线完成度**为主的单项奖励——违规时直接结束回合或按乘法折减路线完成度——使 PPO 能扩展到更大的 batch 并进行分布式训练（详见 7.6 节）。
+
+### 7.5 模仿 + 强化：互补而非二选一
+
+纯模仿学习在数据覆盖充分的常规场景中表现良好，但在罕见的高风险场景中可靠性不足；纯强化学习则需要高保真仿真，且容易"钻奖励的空子"或产生不像人类的行为。业界常见做法是把两者结合：
+
+- **BC + RL 联合训练**：Waymo 研究团队的 BC-SAC（Lu et al., 2022）在超过 10 万英里的城区真实驾驶数据上，把行为克隆损失与基于简单奖励的 SAC 结合。在最困难（碰撞可能性最高）的测试场景中，相比纯模仿学习**失败率降低 38% 以上**，而在常规场景中保持接近人类的驾驶风格。
+- **离线强化学习（Offline RL）**：只使用已采集的驾驶日志，不与环境在线交互。其核心难点是策略会高估日志中从未出现过的动作的价值；保守 Q 学习（CQL）等方法通过压低分布外动作的 Q 值来缓解。离线 RL 适合车企"数据多、在线试错成本高"的条件，常作为模仿预训练之后的改进阶段。
+- **仿真中的 RL 微调**：先用模仿学习得到类人的初始策略，再在闭环仿真中用 RL 针对碰撞、违规等长尾问题做强化。Waymax（Waymo，2023）的基准实验同时提醒：**RL 策略可能对仿真中的他车模型过拟合**，他车行为模型的真实性直接决定 RL 的上限。
+
+### 7.6 特权规划器：PlanT 与 CaRL
+
+"特权规划器"（Privileged Planner）直接以真值对象列表、车道图等紧凑表示作为输入，跳过感知，专门研究"给定完美感知，怎样做决策"。它们既是研究决策本身的工具，也常作为端到端模型的教师。
+
+| 方法 | 学习范式 | 输入表示 | 要点 |
+| --- | --- | --- | --- |
+| PlanT（CoRL 2022） | 模仿学习 | 对象级 token（车辆、路段） | 标准 Transformer；在 CARLA Longest6 上达到与专家相当的驾驶分；推理比基于像素的规划器快约 5.3 倍；注意力可用于检查规划器是否关注了"关键对象" |
+| CaRL（CoRL 2025） | 强化学习（PPO） | 特权（真值）场景表示 | 以路线完成度为主的简单奖励；在单个 8 卡节点上训练 CARLA 3 亿、nuPlan 5 亿样本；CARLA longest6 v2 驾驶分 64；nuPlan Val14 上为最佳学习型方法（非反应式 91.3 / 反应式 90.6） |
+
+### 7.7 自博弈：不用人类数据学驾驶
+
+Apple 研究团队的 GIGAFLOW（"Robust Autonomy Emerges from Self-Play"，2025）把棋类与电子游戏中的**自博弈（Self-Play）**用于驾驶：所有交通参与者都由同一策略控制，在批量化仿真器中相互博弈。
+
+- 训练规模：**16 亿公里**仿真驾驶；仿真器在单个 8 卡节点上每小时可生成约 42 年的驾驶经验
+- 结果：训练中**从未使用人类驾驶数据**，却以零样本方式在 CARLA、nuPlan 和 Waymax 三个基准上超过此前最优方法
+- 鲁棒性：在仿真中平均连续驾驶 17.5 年才发生一次事故
+
+这一结果说明，当仿真规模足够大时，RL 可以学到鲁棒且自然的交互行为。但它评估的仍是基于真值输入的仿真规划，与真实传感器输入下的量产系统之间还有距离。
+
+
 ## 8. 博弈论与交互决策
 
 ### 8.1 纳什均衡在交通中的应用
@@ -369,6 +415,22 @@ $$\pi_e^* = \arg\max_{\pi_e} V_e\left(\pi_e, \pi_o^*(\pi_e)\right)$$
 3. **期望最优化**：取期望意义下的最优策略，或采用最坏情况（Minimax）准则保证安全
 
 $$a_e^* = \arg\max_{a_e} \sum_{intent} P(intent_o) \cdot V_e(a_e \mid intent_o)$$
+
+
+### 8.4 学习型交互规划：联合预测与规划
+
+传统流程是"先预测他车，再规划自车"，即把预测结果当作固定障碍物。这样做忽略了**自车动作会改变他车反应**这一点，结果往往是过度保守（"冻结机器人"问题）或误判对方会让行。近年的学习型方法把博弈论思想与神经网络结合，在同一个模型里联合推理自车与他车：
+
+| 方法 | 核心思想 | 与经典方法的联系 |
+| --- | --- | --- |
+| **GameFormer**（ICCV 2023） | 用层级 Transformer 解码器实现 level-k 博弈：第 k 层每个智能体的预测，针对第 k−1 层其他智能体的行为作出响应，自车规划同样参与迭代 | 层级博弈论（level-k reasoning） |
+| **DTPP**（ICRA 2024） | 树状策略规划：先展开自车候选动作树，用 query-centric Transformer 做**以自车动作为条件**的他车预测，再用可学习的上下文代价函数评估每个分支；预测与代价**联合可微训练** | 策略树搜索、MPDM / 条件规划、IRL 式代价学习 |
+| **Diffusion Planner**（ICLR 2025） | 用扩散模型在同一架构中联合生成他车预测与自车规划；通过分类器引导（Classifier Guidance）在推理时注入安全、舒适等偏好，无需规则后处理 | 代价函数决策（引导项相当于可插拔的代价） |
+
+DTPP 的实验表明：**联合训练明显优于分开训练预测与代价模块**，树状策略规划也优于单阶段规划。这与 MPDM、POMDP 的思路一致——决策质量取决于能否评估"如果我这样做，对方会怎样反应"。
+
+!!! note "与预测章节的分工"
+    条件预测、联合预测等预测侧技术详见 [行为预测](prediction.md)；本节只关注它们如何被用于自车决策。
 
 
 ## 9. 风险评估
@@ -425,11 +487,128 @@ $$C_{path} = \int_0^L \left[ w_{risk} \cdot Risk(x(s), y(s)) + w_{len} \right] d
 其中 $s$ 为路径弧长参数，$Risk(\cdot)$ 为风险地图在该位置的风险值。
 
 
+## 10. nuPlan 上的学习型规划器：规则基线的教训
+
+### 10.1 PDM-Closed：一个"简单"规则规划器为何领先
+
+nuPlan（Motional）是首个基于大规模真实数据的闭环规划基准（基准细节见 [数据集与基准](datasets_benchmarks.md) 和 [评估与验证](metrics_validation.md)）。2023 年，图宾根大学团队的论文 *Parting with Misconceptions about Learning-based Vehicle Motion Planning*（CoRL 2023）给出了一个出人意料的结论：**学习型方法在复杂闭环场景中表现挣扎，简单的规则先验依然非常有价值。**
+
+论文提出的 PDM-Closed 本质上是在 IDM 跟车模型基础上加了一层 MPC 式的"生成—仿真—打分"：
+
+1. **中心线**：在车道图上沿路线搜索车道序列，提取中心线
+2. **他车预测**：所有动态目标按**恒速**外推 8 秒
+3. **候选生成**：IDM 取 5 个目标速度（限速的 20%～100%）× 3 个横向偏移（−1 m、0、+1 m），共 **15 条候选**
+4. **前向仿真**：每条候选用 LQR 控制器加运动学自行车模型仿真
+5. **打分选择**：按交规遵守、行驶进度、舒适度打分（与 nuPlan 评测指标高度一致），选出最高分候选；若预计 2 秒内碰撞则紧急制动
+
+在 nuPlan Val14 上的结果：
+
+| 方法 | 类型 | 闭环分（反应式）CLS-R | 闭环分（非反应式）CLS-NR | 开环分 OLS |
+| --- | --- | --- | --- | --- |
+| PDM-Open | 学习型（仅中心线输入） | 54 | 50 | **86** |
+| PDM-Closed | 规则型 | **92** | **93** | 42 |
+| PDM-Hybrid | 规则 + 学习修正 | **92** | **93** | 84 |
+| CaRL（2025） | 强化学习 | 90.6 | 91.3 | — |
+
+*数据来源：tuplan_garage 官方仓库与 CaRL 论文。*
+
+几条值得记住的结论：
+
+- **开环指标与闭环驾驶能力严重错位**：开环最好的 PDM-Open 闭环最差，闭环最好的 PDM-Closed 开环很差。论文认为"短期精确规划"与"长时域自车轨迹预测"是两个本质不同的任务，应当分开处理。
+- **开环最佳结果只用了中心线**：完全忽略地图与他车信息，也能取得最佳开环分数，说明开环指标很大程度上奖励的是"沿车道走"。
+- PDM-Hybrid 的早期版本在 **2023 nuPlan 挑战赛**中获得第一名（共 25 支队伍）。
+
+### 10.2 学习型规划器的追赶
+
+PDM-Closed 之后，一批学习型规划器把它当作必须超越的基线：
+
+- **PlanTF**（2023）：系统研究了模仿学习规划器"需要哪些输入特征、哪些数据增强能缓解误差累积"，指出存在被忽视的"模仿差距"（Imitation Gap），给出一个纯 Transformer 基线，性能可与依赖手工规则的方法竞争，长尾场景泛化更好。
+- **PLUTO**（2024）：显式建模纵向与横向行为，引入对比学习与数据增强来学习交互，作者报告其闭环性能**首次超过当时最好的规则型规划器**。
+- **Diffusion Planner**（ICLR 2025）：强调不依赖规则后处理即可保持轨迹质量。
+- **CaRL**（2025）：强化学习路线，在 Val14 上成为最佳学习型方法，但分数仍与 PDM-Closed 处于同一水平。
+
+!!! warning "解读 nuPlan 排行榜时的注意事项"
+    许多学习型规划器在报告成绩时会叠加基于规则的后处理或打分模块（与 PDM-Closed 类似的候选打分）。比较方法时应区分"纯学习"与"学习 + 规则后处理"两种设置，并同时关注反应式与非反应式两种闭环分数。
+
+### 10.3 对工程实践的启示
+
+1. **先建一个强规则基线**：没有 PDM-Closed 级别的基线，就无法判断学习型规划器是否真的带来了收益。
+2. **以闭环指标为准**：开环 L2 误差、碰撞率等指标只能作为辅助参考。
+3. **"生成候选 + 仿真打分"是通用骨架**：无论候选来自 IDM、采样器还是神经网络，用可解释的规则评分器做最终选择，是学习型系统落地的常见形式（见第 12 节）。
+
+
+## 11. 端到端与 VLA 时代的决策
+
+2024–2026 年，量产系统大量转向端到端与 VLA（Vision-Language-Action）架构，"决策"不再一定是一个独立模块：
+
+- **决策被隐式吸收**：在 UniAD、VAD、SparseDrive 等端到端模型和 Tesla FSD V14 等量产系统中，行为选择被编码进规划头输出的轨迹或动作分布中，不再显式输出"变道 / 跟车"之类的离散指令。详见 [端到端自动驾驶](end_to_end.md)。
+- **语言成为可选的决策中间层**：DriveVLM 等双系统架构用 VLM 做慢速的场景理解与高层决策（如"前方施工，向左借道"），再由快速规划器生成轨迹；后来部分方案为降低时延又把显式语言层改为隐式 token。链式推理、双系统、LLM 调参等方法详见 [基于 VLM 的决策与规划](../vlm/decision_planning.md)。
+- **经典方法转换角色**：FSM、代价函数、RSS 等并没有消失，而是从"主决策器"变为**奖励设计、数据挖掘规则、候选打分器和安全校验层**。例如 Hydra-MDP（CVPR 2024 自动驾驶挑战赛 NAVSIM 赛道第一名）把**基于规则的评价指标作为教师**，蒸馏进多头轨迹解码器，让网络在训练时就学到规则评分，而不是依赖不可微的后处理。
+
+本节只做定位，不重复上述页面的内容。
+
+
+## 12. 量产实践：学习型规划器 + 规则安全兜底
+
+### 12.1 常见组合模式
+
+| 模式 | 学习模块角色 | 规则 / 形式化模块角色 | 例子 |
+| --- | --- | --- | --- |
+| 候选生成 + 规则打分 | 生成多条候选轨迹 | 按安全、交规、进度打分并选择 | PDM 系列、Hydra-MDP 的推理流程 |
+| 主规划器 + 校验层 | 输出单条或少量轨迹 | 独立校验碰撞、动力学和交规，不通过则拒绝 | Waymo 车载验证层、RSS 安全层 |
+| 主 / 守护 / 兜底冗余 | 主系统给出决策 | 守护系统判断主系统输出是否有效；兜底系统独立给出替代决策 | Mobileye PGF |
+| 热备份降级 | 主规划器 | 规则规划器在后台持续运行，异常时切换 | 见 [VLM 决策规划 9.4 节](../vlm/decision_planning.md) |
+
+### 12.2 公开披露的量产案例
+
+- **Waymo**：2025 年 12 月发布的《Demonstrably Safe AI》介绍，其 Driver 采用快慢双系统的基础模型生成轨迹，但另设"**独立且严格的车载验证层**"对生成轨迹进行校验；新版本 Driver 只有在安全框架确认"不存在不合理风险"后才会发布。详见 [Waymo 案例](../casestudy/waymo.md)。
+- **Mobileye**：主张"复合 AI 系统"（Compound AI System），认为 RSS 编码的是"无需学习的核心安全原则"；CES 2025 上又介绍了 **PGF（Primary-Guardian-Fallback）** 融合方法，将多数表决推广到非二元决策：主系统给出决策，守护系统判断其是否有效，兜底系统提供独立的替代决策。RSS 的公式见 9.2 节。
+
+### 12.3 设计要点
+
+- **校验层必须独立**：校验逻辑不应与主规划器共享同一个神经网络或同一份感知假设，否则会出现共因失效。
+- **兜底轨迹必须始终可用**：校验失败时如果没有现成的替代轨迹，"拒绝"就等于没有输出。通常要求规则规划器每个周期都生成一条最小风险轨迹（减速、保持车道、靠边停车）。
+- **记录每一次否决**：校验层拒绝学习型规划器输出的事件，是数据飞轮中最有价值的数据之一，应回流用于再训练。
+- **避免过度否决**：过于保守的规则层会抹掉学习型规划器在交互场景中的优势，否决率本身需要作为指标进行监控。
+
+安全层、运行时监控、OOD 检测与分阶段上线的工程细节见 [安全与部署体系](end_to_end_safety_deployment.md)。
+
+
 ## 参考资料
 
-1. Shalev-Shwartz, S., Shammah, S., & Shashua, A. (2017). On a Formal Model of Safe and Scalable Self-driving Cars. *arXiv:1708.06374*.
+**经典方法**
+
+1. Shalev-Shwartz, S., Shammah, S., & Shashua, A. (2017). On a Formal Model of Safe and Scalable Self-driving Cars. *arXiv:1708.06374*. <https://arxiv.org/abs/1708.06374>
 2. Cunningham, A. G., Galceran, E., Eustice, R. M., & Olson, E. (2015). MPDM: Multipolicy Decision-Making in Dynamic, Uncertain Environments for Autonomous Driving. *IEEE ICRA 2015*.
 3. Somani, A., Ye, N., Hsu, D., & Lee, W. S. (2013). DESPOT: Online POMDP Planning with Regularization. *NeurIPS 2013*.
 4. Ziebart, B. D., Maas, A., Bagnell, J. A., & Dey, A. K. (2008). Maximum Entropy Inverse Reinforcement Learning. *AAAI 2008*.
-5. Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017). Proximal Policy Optimization Algorithms. *arXiv:1707.06347*.
+5. Schulman, J., Wolski, F., Dhariwal, P., Radford, A., & Klimov, O. (2017). Proximal Policy Optimization Algorithms. *arXiv:1707.06347*. <https://arxiv.org/abs/1707.06347>
 6. Fisac, J. F., Bronstein, E., Stefansson, E., Sadigh, D., Sastry, S. S., & Dragan, A. D. (2019). Hierarchical Game-Theoretic Planning for Autonomous Vehicles. *IEEE ICRA 2019*.
+
+**学习型决策**
+
+7. Kumar, A., Zhou, A., Tucker, G., & Levine, S. (2020). Conservative Q-Learning for Offline Reinforcement Learning. *NeurIPS 2020*. <https://arxiv.org/abs/2006.04779>
+8. Lu, Y., Fu, J., Tucker, G., et al. (2022). Imitation Is Not Enough: Robustifying Imitation with Reinforcement Learning for Challenging Driving Scenarios. *arXiv:2212.11419*. <https://arxiv.org/abs/2212.11419>
+9. Gulino, C., Fu, J., et al. (2023). Waymax: An Accelerated, Data-Driven Simulator for Large-Scale Autonomous Driving Research. *arXiv:2310.08710*. <https://arxiv.org/abs/2310.08710>
+10. Renz, K., Chitta, K., Mercea, O.-B., Koepke, A. S., Akata, Z., & Geiger, A. (2022). PlanT: Explainable Planning Transformers via Object-Level Representations. *CoRL 2022*. <https://arxiv.org/abs/2210.14222>
+11. Jaeger, B., Dauner, D., Beißwenger, J., Gerstenecker, S., Chitta, K., & Geiger, A. (2025). CaRL: Learning Scalable Planning Policies with Simple Rewards. *CoRL 2025*. <https://arxiv.org/abs/2504.17838>
+12. Cusumano-Towner, M., Hafner, D., Hertzberg, A., et al. (2025). Robust Autonomy Emerges from Self-Play. *arXiv:2502.03349*. <https://arxiv.org/abs/2502.03349>
+
+**交互式预测-规划**
+
+13. Huang, Z., Liu, H., & Lv, C. (2023). GameFormer: Game-theoretic Modeling and Learning of Transformer-based Interactive Prediction and Planning for Autonomous Driving. *ICCV 2023*. <https://arxiv.org/abs/2303.05760>
+14. Huang, Z., Karkus, P., Ivanovic, B., Chen, Y., Pavone, M., & Lv, C. (2024). DTPP: Differentiable Joint Conditional Prediction and Cost Evaluation for Tree Policy Planning in Autonomous Driving. *IEEE ICRA 2024*. <https://arxiv.org/abs/2310.05885>
+15. Zheng, Y., Liang, R., Zheng, K., et al. (2025). Diffusion-Based Planning for Autonomous Driving with Flexible Guidance. *ICLR 2025*. <https://arxiv.org/abs/2501.15564>
+
+**nuPlan 规划器**
+
+16. Dauner, D., Hallgarten, M., Geiger, A., & Chitta, K. (2023). Parting with Misconceptions about Learning-based Vehicle Motion Planning. *CoRL 2023*. <https://arxiv.org/abs/2306.07962>（代码：<https://github.com/autonomousvision/tuplan_garage>）
+17. Cheng, J., Chen, Y., Mei, X., Yang, B., Li, B., & Liu, M. (2023). Rethinking Imitation-based Planner for Autonomous Driving (PlanTF). *arXiv:2309.10443*. <https://arxiv.org/abs/2309.10443>
+18. Cheng, J., Chen, Y., & Chen, Q. (2024). PLUTO: Pushing the Limit of Imitation Learning-based Planning for Autonomous Driving. *arXiv:2404.14327*. <https://arxiv.org/abs/2404.14327>
+19. Li, Z., Li, K., Wang, S., et al. (2024). Hydra-MDP: End-to-end Multimodal Planning with Multi-target Hydra-Distillation. *arXiv:2406.06978*. <https://arxiv.org/abs/2406.06978>
+
+**量产实践**
+
+20. Waymo. (2025). Demonstrably Safe AI for Autonomous Driving. <https://waymo.com/blog/2025/12/demonstrably-safe-ai-for-autonomous-driving/>
+21. Mobileye. (2025). Compound AI: The Framework Powering Scalable Autonomy. <https://www.mobileye.com/blog/compound-ai-the-framework-powering-scalable-autonomy/>
+22. Mobileye. (2025). Prof. Amnon Shashua at CES 2025. <https://www.mobileye.com/blog/prof-amnon-shashua-at-ces-2025/>
