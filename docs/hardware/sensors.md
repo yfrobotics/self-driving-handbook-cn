@@ -87,7 +87,7 @@ $$v_r = \frac{f_d \cdot \lambda}{2}$$
 2. **抗干扰性强**：对脉冲式干扰（如太阳光、其他 LiDAR）天然免疫。
 3. **灵敏度高**：相干探测方式信噪比更高，探测距离更远。
 
-代表厂商包括 Aeva（已在纽交所上市）、Mobileye（Delphi/Intel 旗下，自研 FMCW LiDAR）、Aurora（Blackmore 团队技术）等。
+代表厂商包括 Aeva（已在纽交所上市）、Mobileye（Intel 控股；曾自研 FMCW LiDAR，2024 年 9 月宣布停止该项目）、Aurora（Blackmore 团队技术）等。
 
 ### 1.6 主流 LiDAR 产品对比
 
