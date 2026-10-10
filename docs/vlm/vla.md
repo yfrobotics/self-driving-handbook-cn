@@ -250,6 +250,8 @@ $$
 
 2025 年起，驾驶 VLA 普遍在监督微调之后增加一个强化学习后训练阶段，思路借鉴自大语言模型的推理 RL：对同一输入采样一组候选（推理文本 + 轨迹），用基于规则或仿真的奖励给组内候选相对打分，再按 GRPO（Group Relative Policy Optimization）一类方法更新策略。AutoVLA 用 GRPO 在保持规划质量的同时减少简单场景中的冗余推理；ReCogDrive 提出面向扩散规划器的 DiffGRPO，利用 NAVSIM 非反应式仿真器给出的安全与舒适性奖励；Alpamayo-R1 用 RL 提升推理质量与推理-动作一致性，NVIDIA 随后开放了基于 AlpaSim 闭环仿真、采用 GRPO 的 AlpaGym 框架。第 7.5 节讨论的奖励失配问题在这里同样适用，而且更隐蔽：奖励可能来自评测所用的同一个仿真器或评分器，必须保留不参与奖励设计的独立测试集。
 
+GRPO 后训练、奖励模型与代表性工作的详细讨论见 [强化学习后训练](../algorithm/end_to_end_rl_post_training.md)。
+
 
 ## 8. 仿真如何支持 VLA 训练与评测
 

@@ -236,6 +236,8 @@ $$\mathcal{L}_{\text{KD}} = \alpha \cdot \mathcal{L}_{\text{CE}}(y, \hat{y}) + (
 | 流水线并行（PP） | 超大模型 + 高吞吐 | 流水线气泡 |
 | ZeRO 优化 | 大模型 + 高利用率 | DeepSpeed 框架 |
 
+模仿学习之后的强化学习阶段见 [强化学习后训练](end_to_end_rl_post_training.md)。
+
 ---
 
 ## 8. 训练数据版本管理

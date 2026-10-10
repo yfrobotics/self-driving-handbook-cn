@@ -96,7 +96,7 @@
 
 ### 4.10 端到端学习（end_to_end）
 
-本节介绍以 UniAD、VAD、DriveVLM 等为代表的端到端自动驾驶方法，探讨视觉语言大模型（VLM）如何重塑自动驾驶的算法架构。
+本节介绍以 UniAD、VAD、DriveVLM 等为代表的端到端自动驾驶方法，探讨视觉语言大模型（VLM）如何重塑自动驾驶的算法架构；子页 [强化学习后训练](end_to_end_rl_post_training.md) 介绍模仿学习之后的 PPO/GRPO/DPO 闭环优化。
 
 ### 4.11 自然语言处理（nlp）
 

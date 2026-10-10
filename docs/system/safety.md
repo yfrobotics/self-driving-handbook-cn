@@ -351,7 +351,8 @@ Hazard H1: 自动驾驶系统下发非预期制动（Spurious Braking）
 - [§2.7 系统测试与验证](testing.md) — 本节提到的各类测试方法具体怎么做；
 - [§2.8 典型事故与经验教训](incidents.md) — 事故反向驱动 Hazard Library 的活教材；
 - [§2.9 汽车网络安全](cybersecurity.md) — ISO/SAE 21434 + UN R155/R156 的工程实践；
-- [§2.10 法规与监管](regulation.md) — Safety Case 如何对接监管准入。
+- [§2.10 法规与监管](regulation.md) — Safety Case 如何对接监管准入；
+- [AI 与自动驾驶系统安全标准](safety_ai_standards.md) — ISO/PAS 8800、UL 4600、ISO/TS 5083、UN R171/R185 与 GB 44721—2026 的系统梳理。
 
 
 ## 参考资料

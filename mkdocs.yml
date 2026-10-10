@@ -39,7 +39,9 @@ nav:
       - system/hdmap_data_lifecycle.md
       - system/hdmap_localization_lightweight.md
     - system/hmi.md
+    - system/teleoperation.md
     - system/safety.md
+    - system/safety_ai_standards.md
     - system/testing.md
     - system/incidents.md
     - system/cybersecurity.md
@@ -97,6 +99,7 @@ nav:
     - '端到端':
       - algorithm/end_to_end.md
       - algorithm/end_to_end_data_training.md
+      - algorithm/end_to_end_rl_post_training.md
       - algorithm/end_to_end_safety_deployment.md
     - algorithm/data_pipeline.md
     - algorithm/datasets_benchmarks.md
@@ -133,6 +136,10 @@ nav:
       - casestudy/tesla_cybercab.md
     - casestudy/chinese_players.md
     - casestudy/robotaxi.md
+    - casestudy/other_players.md
+    - casestudy/city_noa.md
+    - casestudy/trucking_special_scenarios.md
+    - casestudy/business_models.md
   - '8. 参与贡献':
     - how-to-contribute.md
     - standard.md
