@@ -1,6 +1,6 @@
 # 视觉-语言-动作模型（VLA）
 
-视觉-语言-动作模型（Vision-Language-Action，VLA）把视觉观测、语言条件或语言预训练表征与动作预测结合起来。对自动驾驶而言，关键问题是如何把“理解道路”转化为**有坐标、时间与执行约束的驾驶行为**。本节聚焦动作接口、训练数据与闭环验证；语言规划方法见[基于 VLM 的决策与规划](decision_planning.md)。
+视觉-语言-动作模型（Vision-Language-Action，VLA）把视觉观测、语言条件或语言预训练表征与动作预测结合起来。对自动驾驶而言，关键问题是如何把“理解道路”转化为**有坐标、时间与执行约束的驾驶行为**。本节聚焦动作接口、代表性模型与量产系统（截至 2026 年 10 月）、推理方式、训练数据与闭环验证；语言规划方法见[基于 VLM 的决策与规划](decision_planning.md)，整体发展脉络见[展望与挑战](outlook.md)。
 
 
 ## 1. VLM、VLA 与端到端驾驶的关系
@@ -32,14 +32,15 @@ $$
 
 ### 2.1 动作表示的选择
 
-| 表示 | 示例 | 优势 | 工程代价 |
-|---|---|---|---|
-| 离散动作 Token | 将转角、加速度或轨迹坐标量化 | 可复用序列预测训练方式 | 量化误差、序列长度、解码顺序影响时延 |
-| 连续轨迹回归 | 自车坐标下的位置、航向与速度 | 接口明确，易接传统控制器 | 多种合理行为可能被平均，需处理多模态输出 |
-| 生成式动作头 | 通过扩散或流匹配采样轨迹 | 可表达多种可行未来 | 采样成本、随机性与候选选择需评估 |
-| 底层控制序列 | 转向、油门、制动 | 直接连接执行接口 | 对车辆参数、执行延迟和训练分布更敏感 |
+| 表示 | 示例 | 代表工作 | 优势 | 工程代价 |
+|---|---|---|---|---|
+| 文本轨迹点 | 把坐标写成数字文本，由语言模型逐字生成 | EMMA | 完全复用语言模型的输出接口，便于多任务统一 | 数值以字符串形式解码，输出长、时延高，格式与数值合法性需额外检查 |
+| 离散动作 Token | 将转角、加速度或轨迹坐标量化为专用词表 | AutoVLA | 可复用序列预测训练方式，便于与推理文本共同做 RL | 量化误差、序列长度、解码顺序影响时延 |
+| 连续轨迹回归 | 自车坐标下的位置、航向与速度 | SimLingo（路径点 + 速度点） | 接口明确，易接传统控制器 | 多种合理行为可能被平均，需处理多模态输出 |
+| 生成式动作头 | 通过扩散或流匹配采样轨迹 | Alpamayo 1、ReCogDrive、ORION | 可表达多种可行未来，动作头可独立控制采样步数 | 采样成本、随机性与候选选择需评估 |
+| 底层控制序列 | 转向、油门、制动 | — | 直接连接执行接口 | 对车辆参数、执行延迟和训练分布更敏感 |
 
-以上是设计选项，不能据此推断所有 VLA 都采用相同动作头。横向比较时需要统一预测时域、采样间隔、控制器和车辆参数。
+以上是设计选项，不能据此推断所有 VLA 都采用相同动作头。横向比较时需要统一预测时域、采样间隔、控制器和车辆参数。同一类别内部差异也很大：例如 Alpamayo 1 的扩散动作专家输出的不是坐标，而是单车模型下的加速度与曲率序列，再积分为 6.4 s 的轨迹，这样可以从参数化上保证轨迹的运动学可行性。各工作的细节见第 4 节。
 
 ### 2.2 动作块与滚动执行
 
@@ -49,7 +50,7 @@ $$
 
 ### 2.3 显式推理与隐式表征
 
-显式语言推理便于检查模型是否关注到关键对象，但增加输出长度；隐式动作预测可以减少文字解码开销，但需要其他诊断手段。两者都应以实际动作验证。自然语言解释可能只是与决策相关的描述，不能单独作为真实因果过程的证明。
+显式语言推理便于检查模型是否关注到关键对象，但增加输出长度；隐式动作预测可以减少文字解码开销，但需要其他诊断手段。两者都应以实际动作验证。自然语言解释可能只是与决策相关的描述，不能单独作为真实因果过程的证明。因果链监督与快慢双系统等具体做法见第 6 节。
 
 
 ### 2.4 动作头如何训练与解码
@@ -98,9 +99,79 @@ $$
 迁移时必须重新处理动作空间与动力学：机械臂的末端位姿和夹爪动作，与车辆曲率、速度和制动并不等价。驾驶还涉及高速运动、多参与者响应、交通规则与长时间连续执行。可迁移的是表征与训练思路，控制接口和评测证据需要重新建立。
 
 
-## 4. 数据构建与训练流程
+## 4. 代表性驾驶 VLA 模型与论文（2024–2026）
 
-### 4.1 一条样本应包含什么
+下表按公开时间排列 2024 年以来常被引用的驾驶 VLA 及相近工作，重点比较**动作如何表示、推理放在哪里、用什么基准评测**。各论文的数字只在各自基准和设置下成立，不宜跨基准横向排名。各系统在研究谱系中的位置及更早的工作（如 Lingo-1、LanguageMPC）见[展望与挑战](outlook.md)。
+
+| 工作 | 公开时间与出处 | 机构 | 动作表示 | 推理方式 | 主要评测与报告结果 |
+|---|---|---|---|---|---|
+| [DriveVLM / DriveVLM-Dual](https://arxiv.org/abs/2402.12289) | 2024-02 预印本，CoRL 2024 | 清华大学、理想汽车 | VLM 给出元动作与粗粒度轨迹，Dual 版本交给传统规划器做高频细化 | 场景描述 → 场景分析 → 分层规划的链式推理；快慢双系统 | nuScenes 与自建 SUP-AD；论文报告已在量产车上部署，VLM 在 Orin-X 上平均推理 410 ms |
+| [EMMA](https://arxiv.org/abs/2410.23262) | 2024-10 预印本 | Waymo | 轨迹点与 3D 位置都写成**自然语言文本** | 基于 Gemini，可选链式思维 | nuScenes 运动规划及 Waymo 数据；Waymo 未直接部署（见第 5 节） |
+| [SimLingo](https://arxiv.org/abs/2503.09594) | 2025-03，CVPR 2025 | 图宾根大学、Wayve | 解耦的路径点（几何）与速度点（时间），由 LLM 连同语言一起预测 | 驾驶、VQA、解说与指令跟随共用一个小型 VLM（InternVL2-1B 体量）；提出 Action Dreaming 任务做语言-动作对齐 | 纯视觉；Bench2Drive 领先，并赢得 CARLA Challenge 2024 |
+| [ORION](https://arxiv.org/abs/2503.19755) | 2025-03 预印本 | 华中科技大学、小米汽车 | LLM 输出规划 token，生成式规划器解码为精确轨迹 | QT-Former 聚合长时历史，LLM 做场景推理；推理空间与动作空间对齐联合优化 | Bench2Drive 闭环 DS 77.74、成功率 54.62% |
+| [OpenDriveVLA](https://arxiv.org/abs/2503.23463) | 2025-03 预印本，AAAI 2026 | 慕尼黑工业大学、慕尼黑大学 | 以 2D/3D 实例级视觉表征、自车状态与驾驶指令为条件，在 LLM 自回归解码中生成轨迹 | 基于开源 LLM；层次化视觉-语言对齐，并把智能体-环境-自车交互建模作为辅助目标 | nuScenes 开环规划与驾驶问答 |
+| [ReCogDrive](https://arxiv.org/abs/2506.08052) | 2025-06 预印本，ICLR 2026 | 华中科技大学、小米汽车 | VLM 提供认知表征，**扩散规划器**输出连续轨迹 | 三阶段：驾驶问答适配 VLM → 模仿学习训练扩散规划器 → DiffGRPO 强化学习 | NAVSIM PDMS 89.6；另测 Bench2Drive |
+| [AutoVLA](https://arxiv.org/abs/2506.13757) | 2025-06 预印本，NeurIPS 2025 | 加州大学洛杉矶分校 | 将连续轨迹离散为**可行动作 token**，与推理文本同在一个自回归序列 | 快思考（只出轨迹）/ 慢思考（链式推理）自适应；GRPO 强化微调减少简单场景中的冗余推理 | nuPlan、nuScenes、Waymo、CARLA 开环与闭环 |
+| [Alpamayo-R1](https://arxiv.org/abs/2511.00088)（CES 2026 起称 Alpamayo 1） | 2025-11 预印本 | NVIDIA | Cosmos-Reason 主干 + **扩散动作专家**；64 个点覆盖 6.4 s，以单车模型下的加速度与曲率参数化 | Chain of Causation（因果链）推理；SFT 后用 RL 提升推理质量与推理-动作一致性 | 困难场景规划精度最高提升 12%，闭环仿真近距离相遇率降低 35%，实车城市道路测试时延 99 ms |
+
+!!! note "读这张表时要注意的三点"
+    1. **基准不同，数字不可比**：Bench2Drive 是 CARLA 闭环，NAVSIM 是非反应式/伪仿真，nuScenes 是开环；同一模型在不同基准上的排名可能完全不同（见第 8.1 节）。
+    2. **“部署”有不同含义**：DriveVLM-Dual 是论文报告的实车部署；Alpamayo 定位为云端教师模型，车端运行的是蒸馏后的学生模型；EMMA 则明确未直接部署。
+    3. **NVIDIA 已有后续版本**：据 NVIDIA 官方页面，Alpamayo 1.5（10B，基于 Cosmos-Reason2-8B）与 Alpamayo 2 Super（34B，2026 年 8 月开放权重）在 Alpamayo 1 之后发布，后者支持 360° 环视与文本引导规划。
+
+### 4.1 从这些工作看出的趋势
+
+- **语言从“输出”退到“中间层”或“训练信号”**：EMMA 把轨迹本身写成文本；ORION、ReCogDrive、Alpamayo 让语言模型负责推理与表征，由专门的动作头输出连续轨迹；量产系统进一步把显式语言移出实时回路（见第 5、6 节）。
+- **生成式动作头成为主流选择之一**：扩散或流匹配动作头可以表达多模态未来，并能与语言主干解耦地控制采样步数和时延。
+- **RL 后训练从机器人领域进入驾驶 VLA**：AutoVLA、ReCogDrive 与 Alpamayo 都在监督微调之后加入基于 GRPO 类方法的强化学习阶段（见第 7.7 节）。
+- **评测重心从开环 L2 转向闭环与长尾**：新工作更多报告 Bench2Drive、NAVSIM 与 WOD-E2E 结果，而不是只报 nuScenes 开环误差。
+
+
+## 5. 量产与开放系统
+
+下表汇总截至 2026 年 10 月公开报道中与 VLA 直接相关的车端或开放系统。“状态”只反映公开信息，不代表能力对比；参数量与算力多来自企业发布或媒体报道。车企技术路线的更多背景见[中国自动驾驶企业](../casestudy/chinese_players.md)与[展望与挑战](outlook.md)。
+
+| 机构 | 系统 / 模型 | 车端与云端算力（公开信息） | 状态 | 时间 |
+|---|---|---|---|---|
+| 理想汽车 | DriveVLM-Dual（研究原型） | 双 Orin-X：一颗运行高频端到端系统，一颗运行 VLM（平均 410 ms） | 论文报告完成量产车实车部署 | 2024 |
+| 理想汽车 | VLA 司机大模型（MindVLA） | Thor-U，同时适配双 Orin-X 平台 | 随理想 i8 首发并推送至 AD Max 车型 | 2025 年 8 月 |
+| 理想汽车 | MindVLA-o1（原生 3D ViT 编码器） | 自研 5nm 马赫 M100 芯片 | 2026 年 3 月 GTC 发布，随全新 L9 量产 | 2026 年 5 月 |
+| 小鹏汽车 | VLA 2.0（第二代 VLA，去掉语言转译环节） | 云端 720 亿参数基座（约 3 万卡集群）；车端为蒸馏模型（报道称约 30 亿参数），运行于自研图灵芯片（三颗合计约 2 250 TOPS）；决策时延 < 80 ms | 2026 年 Q1 正式上车，3 月起大规模推送 | 2026 年 Q1 |
+| Waymo | Waymo Foundation Model（研究原型 EMMA 未直接部署） | 未公开 | 驱动商业无人驾驶车队，与持续安全验证结合 | 2025 年 12 月公开 |
+| NVIDIA | Alpamayo 1 / 1.5 / 2 Super | 云端教师模型；蒸馏量化后的学生模型面向 DRIVE AGX Thor | 开放权重与代码；NVIDIA 预计首批使用蒸馏 Alpamayo 模型的量产车在 2026 年末至 2027 年初出现 | 2026 年 1 月起 |
+
+!!! info "量产方案的共同点"
+    - **端云两级**：大模型在云端训练（并作为教师），车端运行蒸馏、量化后的小模型。小鹏的 720 亿 → 车端蒸馏模型、NVIDIA Alpamayo 的“云端教师 + Thor 学生”都是这一模式。
+    - **语言不在实时回路中**：小鹏 VLA 2.0 采用“视觉 → 隐式 token → 动作”，把时延从约 200 ms 压到 < 80 ms；语言主要用于训练监督、可解释性与人机交互。
+    - **芯片与模型协同设计**：小鹏图灵、理想马赫 M100 都与各自 VLA 同步设计。车端算力平台见[自动驾驶计算芯片](../hardware/compute_chips.md)，部署优化见[部署与优化](deployment.md)。
+
+Tesla FSD V14 等端到端系统没有公开使用显式语言层，因此不列入上表；它们与 VLA 路线的关系见[端到端自动驾驶](../algorithm/end_to_end.md)。
+
+
+## 6. 推理：因果链与快慢双系统
+
+第 2.3 节区分了显式与隐式推理。2024–2026 年的工作在“推理放在哪里、多久执行一次、如何与动作保持一致”上形成了几种做法。
+
+### 6.1 因果链：让推理成为监督目标
+
+NVIDIA 在 Alpamayo-R1 中提出 **Chain of Causation（CoC）**：通过自动标注与人工复核相结合的流程，构造与驾驶行为因果对应的推理轨迹（例如“前方行人正在进入人行横道 → 需要让行 → 减速停车”），把它作为监督目标而不是事后解释。训练分为监督微调诱导推理、强化学习提升推理质量两步；论文报告 RL 使推理质量提升 45%、推理-动作一致性提升 37%。
+
+这里的“一致性”指推理文本与输出轨迹相互吻合，**不等于**推理文本忠实反映了网络内部的真实决策过程。评测时仍应以闭环动作结果为准，并用反事实扰动（遮挡推理中提到的关键对象，观察动作是否改变）检查推理是否真的被动作使用。
+
+### 6.2 快慢双系统的三种形态
+
+| 形态 | 代表 | 做法 | 主要风险 |
+|---|---|---|---|
+| 外挂双系统 | DriveVLM-Dual | 低频 VLM 输出元动作和粗轨迹，高频端到端或传统规划器负责细化与实时控制 | 两个系统意见冲突时的仲裁；慢系统结论过期 |
+| 单模型自适应 | AutoVLA | 同一模型在简单场景只输出轨迹（快思考），复杂场景先推理再出轨迹（慢思考）；RL 奖励中惩罚不必要的推理 | “是否需要推理”本身可能判断错误；最坏情况时延仍由慢模式决定 |
+| 训练期推理、运行期去语言 | 小鹏 VLA 2.0 等量产方案 | 语言与推理链用于训练监督和离线诊断，车端从视觉经隐式 token 直接出动作 | 可解释性需要靠离线工具补足；隐式表征难以逐条审查 |
+
+选择哪种形态，取决于时延预算与可解释性要求：外挂双系统最容易在既有栈上叠加，但仲裁逻辑要单独验证；单模型自适应需要在调度层面按慢模式预留最坏情况时延；去语言方案时延最低，但需要配套的离线解释与回放工具。决策规划层面的双系统设计细节见[基于 VLM 的决策与规划](decision_planning.md)。
+
+
+## 7. 数据构建与训练流程
+
+### 7.1 一条样本应包含什么
 
 | 数据项 | 示例 | 质量检查 |
 |---|---|---|
@@ -112,7 +183,7 @@ $$
 
 用完整视频生成训练解释时，标注器可能看到未来行人或后续交通灯变化。若把这些信息写进模型当前时刻可见的指令，就产生未来信息泄漏。应限制条件标注的可见时间范围，并将仅用于离线监督的标签与在线输入隔离。更多数据流程见[数据标注与闭环](data_annotation.md)。
 
-### 4.2 分阶段训练
+### 7.2 分阶段训练
 
 1. **多模态适配**：建立视觉特征、道路语义和导航条件之间的对应关系，检查多视角与时序信息是否保留。
 2. **动作监督学习**：用驾驶示范学习轨迹或控制。离散动作可用交叉熵，连续轨迹可用回归损失，生成式动作头按其目标训练。
@@ -129,12 +200,12 @@ $$
 
 各项是否使用取决于模型设计。轨迹平滑或碰撞惩罚可作为训练信号，但损失降低不构成运行时约束必然满足的保证。还应检查语言任务是否挤占动作学习容量，以及模型是否忽略指令、仅靠视觉和路线先验完成任务。
 
-### 4.3 语言增益要通过消融确认
+### 7.3 语言增益要通过消融确认
 
 在相同数据划分和近似算力预算下，对比有语言、无语言、同义改写与错误条件。仅删除语言后得分下降，可能只是接口分布发生变化；需要合理训练的无语言基线，以及同场景下真正要求不同动作的指令对，才能分析语言的贡献。
 
 
-### 4.4 纠偏数据：从行为克隆到 DAgger
+### 7.4 纠偏数据：从行为克隆到 DAgger
 
 行为克隆（Behavior Cloning，BC）在专家访问过的状态上拟合动作。部署时一个小误差就可能让车辆进入示范中没有出现过的状态，后续误差随闭环反馈累积。仅增加专家正常驾驶里程，不一定能补齐这些恢复状态。
 
@@ -150,7 +221,7 @@ $$
 
 专家可以使用仿真真值生成离线标签，但学生的输入仍应遵守部署接口。若专家利用了学生不可能观测到的信息，应分析标签是否可学习，例如完全遮挡的行人尚未显现时，学生无法仅凭当前画面复现专家的精确时机。
 
-### 4.5 强化学习与奖励失配
+### 7.5 强化学习与奖励失配
 
 在有可靠仿真反馈时，可用强化学习（Reinforcement Learning，RL）优化长期回报，例如任务完成、效率与舒适性。下面是**设计示意**，并非推荐的通用权重：
 
@@ -163,7 +234,7 @@ $$
 
 因此，应将训练奖励与评测指标分开保存，明确终止条件、折扣因子、超时行为和交通规则约束。每次调整奖励，都应检查策略是否利用了仿真漏洞或评分漏洞；最终测试场景不能继续用于奖励调参。
 
-### 4.6 一个可执行的消融计划
+### 7.6 一个可执行的消融计划
 
 | 对照实验 | 保持一致的条件 | 要回答的问题 |
 |---|---|---|
@@ -175,8 +246,12 @@ $$
 
 应保存每项实验的训练种子、数据清单、检查点与运行配置。没有某项资源时，缩小问题范围并写清限制，比同时改变模型、数据和仿真配置后给出单一分数更有解释力。
 
+### 7.7 VLA 的强化学习后训练（概览）
 
-## 5. 仿真如何支持 VLA 训练与评测
+2025 年起，驾驶 VLA 普遍在监督微调之后增加一个强化学习后训练阶段，思路借鉴自大语言模型的推理 RL：对同一输入采样一组候选（推理文本 + 轨迹），用基于规则或仿真的奖励给组内候选相对打分，再按 GRPO（Group Relative Policy Optimization）一类方法更新策略。AutoVLA 用 GRPO 在保持规划质量的同时减少简单场景中的冗余推理；ReCogDrive 提出面向扩散规划器的 DiffGRPO，利用 NAVSIM 非反应式仿真器给出的安全与舒适性奖励；Alpamayo-R1 用 RL 提升推理质量与推理-动作一致性，NVIDIA 随后开放了基于 AlpaSim 闭环仿真、采用 GRPO 的 AlpaGym 框架。第 7.5 节讨论的奖励失配问题在这里同样适用，而且更隐蔽：奖励可能来自评测所用的同一个仿真器或评分器，必须保留不参与奖励设计的独立测试集。
+
+
+## 8. 仿真如何支持 VLA 训练与评测
 
 仿真既可生成带动作真值的交互样本，也可暴露模仿学习的分布偏移。两种用途应使用隔离的场景集：训练时可反复挖掘失败案例，最终评测则冻结场景、语言模板与评分规则。
 
@@ -192,8 +267,24 @@ $$
 
 可复现配置、生成式仿真的边界与语言测试矩阵见[闭环仿真与策略评测](../simulation/closed_loop.md)。评测时应分别报告原始模型行为、保护层干预与系统最终行为，防止保护层掩盖模型缺陷。
 
+### 8.1 驾驶 VLA 常用的公开基准
 
-## 6. 部署时的约束与故障处理
+第 4 节的论文主要使用下面几个基准。它们测的是**驾驶行为**，基本不评价语言能力；语言部分通常另用驾驶问答数据集或自建指令测试评估。各基准的数据构成与历史见[公开数据集与评测基准](../algorithm/datasets_benchmarks.md)。
+
+| 基准 | 评测方式 | 主要指标 | 能回答的问题 | 局限 |
+|---|---|---|---|---|
+| [NAVSIM](https://arxiv.org/abs/2406.15349)（NeurIPS 2024） | 基于 nuPlan/OpenScene 真实日志的非反应式仿真：模型只规划一次，周围交通不对自车做出反应 | PDMS，综合无碰撞、可行驶区域、碰撞时间（TTC）、行驶进度与舒适性 | 在真实传感器输入下规划是否安全、有进度 | 无误差累积，不能反映多步闭环恢复能力 |
+| [NAVSIM v2 / 伪仿真](https://arxiv.org/abs/2506.04218)（CoRL 2025） | 两阶段：先在真实观测上评分，再在 3D 高斯泼溅预先生成的、自车偏离后的合成观测上评分并加权 | EPDMS，在 PDMS 基础上增加交通灯遵守、行驶方向、车道保持与扩展舒适性等项 | 模型偏离示范轨迹后能否继续合理规划 | 合成视角存在渲染伪影；新旧实现的分数不可直接比较 |
+| [Bench2Drive](https://arxiv.org/abs/2406.03877)（2024） | CARLA 闭环，220 条短路线覆盖 44 类交互场景 | 驾驶得分（DS）、成功率（SR）、效率、舒适性，以及并线、超车、紧急制动、让行、交通标志五项能力 | 真正的闭环交互与误差累积 | 仿真画面与动力学和真实道路存在差距 |
+| [WOD-E2E](https://arxiv.org/abs/2510.26125)（2025） | Waymo 发布的长尾开环基准：4 021 个片段（约 12 小时），8 路环视相机，专门挑选日常驾驶中出现频率低于 0.03% 的罕见场景 | Rater Feedback Score（RFS）：按人工评审对多条候选轨迹的偏好打分，而不是与日志轨迹求距离 | 长尾场景中轨迹是否符合人类判断，允许多种合理行为 | 仍为开环；测试集标注保留用于挑战赛排行榜 |
+
+!!! warning "常见误读"
+    - **PDMS、EPDMS、DS、RFS 之间没有换算关系**。同一方法在 NAVSIM 上领先、在 Bench2Drive 上落后的情况并不少见。
+    - **基准分数不包含时延**。一个需要秒级推理的 VLA 和一个 80 ms 的模型可以得到相同的 PDMS；报告结果时应同时给出目标硬件上的推理时延与计时边界（见[部署与优化](deployment.md)）。
+    - **基准版本与评分实现会更新**，引用分数时应注明版本与所用评测代码。
+
+
+## 9. 部署时的约束与故障处理
 
 VLA 输出进入执行链路前，应检查格式、有限数值、时间有效性、动力学可行性与可通行区域。超时、空输出和轨迹异常必须有明确处理规则；不能假定语言模型总会给出可执行答案。
 
@@ -202,7 +293,7 @@ VLA 输出进入执行链路前，应检查格式、有限数值、时间有效�
 保护层和回退策略同样需要验证，突然制动并非所有场景下的安全解法。部署评测应覆盖旧轨迹保持、重新规划、控制器切换和降级期间的行为连续性。详细工程方法见[部署与优化](deployment.md)及[端到端安全与部署](../algorithm/end_to_end_safety_deployment.md)。
 
 
-## 7. 贯穿案例：经过路口后靠右停车
+## 10. 贯穿案例：经过路口后靠右停车
 
 设任务发生在仿真园区道路，指令为“通过前方路口后，在右侧指定停车区停车”。地图中已定义合法目标区域，因此本例测试时序理解和执行，不要求模型自行解释当地停车法规。
 
@@ -218,12 +309,39 @@ VLA 输出进入执行链路前，应检查格式、有限数值、时间有效�
 
 失败分析要定位到可观察证据：选错停车区可能是指令接地问题；选对区域但绕行失败可能是规划问题；轨迹正确却发生过冲可能是控制或延迟问题。保存文本、轨迹和执行结果，才能区分这三类失效。
 
+这个案例考察的是**指令跟随**，第 8.1 节的公开基准都不直接覆盖它：NAVSIM、Bench2Drive 与 WOD-E2E 给定的是路线或导航命令，而不是会改变终点的自然语言指令。因此应像 SimLingo 的 Action Dreaming 那样，构造同一场景下要求不同动作的指令对，并在闭环中检查动作是否随指令改变。若采用第 6.2 节的去语言架构，指令仍需作为条件输入，只是车端不再生成解释文本。
+
 
 ## 参考资料
 
-1. [Kim et al. — OpenVLA: An Open-Source Vision-Language-Action Model](https://arxiv.org/abs/2406.09246)，2024。
-2. [Shao et al. — LMDrive: Closed-Loop End-to-End Driving with Large Language Models](https://arxiv.org/abs/2312.07488)，2023 预印本。
-3. [Hwang et al. — EMMA: End-to-End Multimodal Model for Autonomous Driving](https://arxiv.org/abs/2410.23262)，2024。
+**机器人与早期驾驶 VLA**
 
-4. [Black et al. — π₀: A Vision-Language-Action Flow Model for General Robot Control](https://arxiv.org/abs/2410.24164)，2024。
-5. [Ross et al. — A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning](https://proceedings.mlr.press/v15/ross11a.html)，2011。
+1. [Kim et al. — OpenVLA: An Open-Source Vision-Language-Action Model](https://arxiv.org/abs/2406.09246)，2024。
+2. [Black et al. — π₀: A Vision-Language-Action Flow Model for General Robot Control](https://arxiv.org/abs/2410.24164)，2024。
+3. [Shao et al. — LMDrive: Closed-Loop End-to-End Driving with Large Language Models](https://arxiv.org/abs/2312.07488)，2023 预印本。
+4. [Ross et al. — A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning](https://proceedings.mlr.press/v15/ross11a.html)，AISTATS 2011。
+
+**代表性驾驶 VLA（2024–2026）**
+
+5. [Tian et al. — DriveVLM: The Convergence of Autonomous Driving and Large Vision-Language Models](https://arxiv.org/abs/2402.12289)，CoRL 2024。
+6. [Hwang et al. — EMMA: End-to-End Multimodal Model for Autonomous Driving](https://arxiv.org/abs/2410.23262)，2024；另见 [Waymo 博客：Introducing EMMA](https://waymo.com/blog/2024/10/introducing-emma/)。
+7. [Renz et al. — SimLingo: Vision-Only Closed-Loop Autonomous Driving with Language-Action Alignment](https://arxiv.org/abs/2503.09594)，CVPR 2025。
+8. [Fu et al. — ORION: A Holistic End-to-End Autonomous Driving Framework by Vision-Language Instructed Action Generation](https://arxiv.org/abs/2503.19755)，2025 预印本。
+9. [Zhou et al. — OpenDriveVLA: Towards End-to-end Autonomous Driving with Large Vision Language Action Model](https://arxiv.org/abs/2503.23463)，AAAI 2026。
+10. [Li et al. — ReCogDrive: A Reinforced Cognitive Framework for End-to-End Autonomous Driving](https://arxiv.org/abs/2506.08052)，ICLR 2026。
+11. [Zhou et al. — AutoVLA: A Vision-Language-Action Model for End-to-End Autonomous Driving with Adaptive Reasoning and Reinforcement Fine-Tuning](https://arxiv.org/abs/2506.13757)，NeurIPS 2025。
+12. [NVIDIA — Alpamayo-R1: Bridging Reasoning and Action Prediction for Generalizable Autonomous Driving in the Long Tail](https://arxiv.org/abs/2511.00088)，2025。
+
+**量产与开放系统**
+
+13. [NVIDIA — Alpamayo 官方说明页（模型版本、许可、部署方式）](https://www.nvidia.com/en-us/solutions/autonomous-vehicles/alpamayo/llm-info/)，2026 年 8 月更新。
+14. [Waymo — Demonstrably Safe AI for Autonomous Driving](https://waymo.com/blog/2025/12/demonstrably-safe-ai-for-autonomous-driving)，2025 年 12 月。
+15. [新浪科技 — 小鹏第二代 VLA 一季度正式上车！行业首次去掉语言转译环节](https://finance.sina.com.cn/tech/discovery/2026-01-08/doc-inhfqyhr1237402.shtml)，2026-01-08。
+16. [澎湃新闻 — 理想汽车率先落地 VLA 司机大模型](https://www.thepaper.cn/newsDetail_forward_31377842)，2025-08-12。
+
+**评测基准**
+
+17. [Dauner et al. — NAVSIM: Data-Driven Non-Reactive Autonomous Vehicle Simulation and Benchmarking](https://arxiv.org/abs/2406.15349)，NeurIPS 2024。
+18. [Cao et al. — Pseudo-Simulation for Autonomous Driving](https://arxiv.org/abs/2506.04218)，CoRL 2025。
+19. [Jia et al. — Bench2Drive: Towards Multi-Ability Benchmarking of Closed-Loop End-To-End Autonomous Driving](https://arxiv.org/abs/2406.03877)，2024。
+20. [Xu et al. — WOD-E2E: Waymo Open Dataset for End-to-End Driving in Challenging Long-tail Scenarios](https://arxiv.org/abs/2510.26125)，2025。
