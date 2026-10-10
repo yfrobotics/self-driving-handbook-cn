@@ -221,6 +221,23 @@ ASIC 是为特定算法量身定制的芯片，在功耗、面积和性能上全
 | 摄像头降噪 / HDR 处理 | ISP | < 3 ms | 专用硬件管线效率最高 |
 | OTA 升级包校验 | HSM | 离线批处理 | 安全隔离环境，防篡改 |
 
+按上表分配后，一帧传感器数据在 SoC 各处理单元间的流转大致如下（时延为上表的典型要求）：
+
+```mermaid
+flowchart LR
+    Cam["摄像头"] --> ISP["ISP<br/>降噪 / HDR · #lt;3 ms"]
+    Lidar["激光雷达"] --> FPGA["FPGA / DSP<br/>点云解码过滤 · #lt;5 ms"]
+    Sync["MCU / 实时核<br/>时间戳对齐 · #lt;1 ms"] -.-> ISP
+    Sync -.-> FPGA
+    ISP --> NPU["NPU / DLA<br/>检测与分割 · #lt;30 ms"]
+    NPU --> GPU["GPU<br/>BEV 特征融合 · #lt;20 ms"]
+    FPGA --> GPU
+    GPU --> CPU["CPU 集群<br/>路径规划 · #lt;50 ms"]
+    CPU --> Safe["安全岛<br/>锁步 Cortex-R52 · ASIL-D"]
+    Safe --> Chassis["线控底盘<br/>转向 / 制动"]
+    HSM["HSM<br/>安全启动 · OTA 校验"] -.->|"签名验证"| CPU
+```
+
 ### 3.3 内存层次架构
 
 高吞吐量计算需要匹配的内存带宽，车载 SoC 通常采用多级存储层次：

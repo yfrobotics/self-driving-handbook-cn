@@ -22,6 +22,23 @@ $$\min_{u} \left[ e_y^2 + e_\psi^2 + (v - v_d)^2 + w_j \dddot{s}^2 \right]$$
 
 其中 $e_y$ 为横向偏差，$e_\psi$ 为航向偏差，最后一项为加加速度舒适性代价。
 
+控制模块的信号流如下：横纵向控制器共享误差计算，分别经线控转向和驱动/制动执行，车辆状态再反馈回误差计算：
+
+```mermaid
+flowchart TB
+    Plan["规划模块：期望轨迹<br/>x_d, y_d, v_d, ψ_d"] --> Err["误差计算<br/>e_y · e_ψ · e_v"]
+    Est["定位 / 状态估计<br/>x, y, v, ψ, δ"] --> Err
+    Err --> Lat["横向控制器<br/>PID / Pure Pursuit / Stanley<br/>LQR / MPC"]
+    Err --> Lon["纵向控制器<br/>PID + 前馈 / ACC"]
+    Plan -.->|"前馈 a_ref"| Lon
+    Lat -->|"δ_cmd"| EPS["线控转向 EPS"]
+    Lon -->|"a_cmd"| Map["油门 / 制动 MAP 表"]
+    Map --> Act["驱动电机 / 线控制动"]
+    EPS --> Veh["车辆动力学"]
+    Act --> Veh
+    Veh -->|"状态反馈（控制周期约 100 Hz）"| Est
+```
+
 
 ## 车辆动力学模型
 

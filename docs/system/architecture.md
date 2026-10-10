@@ -176,6 +176,25 @@ LiDAR 扫描开始时戳（精度 < 1 ms）
   开双闪 → 上报调度 → 等待救援
 ```
 
+主线中的各级降级可以看作由健康监控驱动的状态机，下图补充了异常消除后的恢复路径和驾驶员接管分支：
+
+```mermaid
+stateDiagram-v2
+    direction TB
+    Normal: 正常自动驾驶
+    Degraded: 功能降级（限速/限动作/保守策略）
+    TOR: 接管请求 TOR（多模态提示，高速 ≥ 10 s）
+    Manual: 驾驶员接管（人工驾驶）
+    MRC: 最小风险条件 MRC（减速→靠右→停车→双闪→上报）
+    [*] --> Normal
+    Normal --> Degraded: 健康监控检测到传感器/模块异常
+    Degraded --> Normal: 异常消除、自检通过
+    Degraded --> TOR: 持续异常或超出降级能力
+    TOR --> Manual: 驾驶员在时间窗内接管
+    TOR --> MRC: 驾驶员未接管
+    MRC --> [*]: 安全停车，等待救援
+```
+
 ---
 
 ## 5. 软硬件架构对应

@@ -61,6 +61,29 @@ C-V2X（Cellular V2X）基于 3GPP 标准，分为两个演进阶段：
 
 ## 3. V2X 通信类型详解
 
+下图以自车 OBU 为中心，概括五类通信的对端、接口（PC5 直连或 Uu 蜂窝）与代表性消息：
+
+```mermaid
+flowchart LR
+    OBU["自车 OBU<br/>（车载单元）"]
+    Car["周边车辆 OBU"]
+    RSU["路侧单元 RSU"]
+    Sig["信号控制机 / 路侧感知"]
+    Ped["行人 / 骑行者终端"]
+    BS["5G 基站"]
+    Cloud["云平台<br/>地图更新 · OTA · RTK 差分"]
+    Grid["充电桩 / 电网"]
+
+    OBU <-->|"V2V · PC5 直连<br/>BSM 10 Hz"| Car
+    OBU <-->|"V2I · PC5<br/>SPAT/MAP · RSM"| RSU
+    RSU --- Sig
+    OBU <-->|"V2P · PC5<br/>位置广播 · 碰撞预警"| Ped
+    OBU <-->|"V2N · Uu 蜂窝"| BS
+    BS --- Cloud
+    OBU <-->|"V2G · ISO 15118"| Grid
+    Cloud -.->|"聚合商统一调度充放电"| Grid
+```
+
 ### 3.1 V2V（Vehicle-to-Vehicle，车与车通信）
 
 V2V 通过 PC5 直连接口实现车辆间的低时延广播通信，主要承载安全类应用：
