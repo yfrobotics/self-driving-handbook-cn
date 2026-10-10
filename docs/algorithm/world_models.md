@@ -144,9 +144,9 @@ $$\mathcal{L} = \mathcal{L}_\text{color} + \lambda_d \mathcal{L}_\text{depth} + 
 
 其中 $\mathcal{L}_\text{depth}$ 利用 LiDAR 点云提供的精确深度约束 NeRF 的几何重建，$\mathcal{L}_\text{sky}$ 对天空区域施加无穷远深度约束。
 
-**UniSim（NVIDIA, 2023）**：
+**UniSim（Waabi, CVPR 2023）**：
 
-UniSim 是 NVIDIA 提出的神经场景模拟器，将 NeRF 场景重建与动态物体建模结合，构建可交互的驾驶仿真环境：
+UniSim 是 Waabi 与多伦多大学提出的神经场景模拟器，将 NeRF 场景重建与动态物体建模结合，构建可交互的驾驶仿真环境：
 
 - 从传感器日志重建静态背景的神经辐射场
 - 可在重建场景中插入、移除、移动动态物体
