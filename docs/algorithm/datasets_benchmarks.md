@@ -131,6 +131,7 @@ NeurIPS 2025 随 Alpamayo 模型族一同发布，是目前规模最大的开放
 | **DriveLM** | 视觉-语言推理 | 场景问答 + 因果链，验证 VLM 驾驶能力 |
 | **NuScenes-QA / LingoQA** | 驾驶问答 | 评估 VLM 对交通环境的理解 |
 | **CODA / Corner Case Bench** | 长尾检测 | 特意采集不常见障碍物（横倒锥桶、异形车辆）|
+| **OpenDV-YouTube**（CVPR 2024） | 驾驶视频预训练 / 世界模型 | 1 700+ 小时 YouTube 行车视频、覆盖 40 国 244+ 城市，无 3D 标注，另附语言标注；用于 GenAD 等视频预测模型的大规模预训练 |
 
 ### 4.1 WOD-E2E：把评测焦点移到长尾
 
@@ -219,3 +220,4 @@ WOD-E2E（Waymo Open Dataset for End-to-End Driving，CVPR 2026）不是"更大�
 10. Dauner, D. et al. NAVSIM: Data-Driven Non-Reactive Autonomous Vehicle Simulation and Benchmarking. NeurIPS 2024；及 Pseudo-Simulation for Autonomous Driving. CoRL 2025.
 11. NVIDIA. *PhysicalAI-Autonomous-Vehicles Dataset*. Hugging Face / NeurIPS 2025.
 12. Waymo. *Challenges Overview — Waymo Open Dataset*. 2026（说明 2026 年不举办正式挑战赛）.
+13. Yang, J. et al. Generalized Predictive Model for Autonomous Driving（GenAD / OpenDV-YouTube）. CVPR 2024. [OpenDriveLab/DriveAGI](https://github.com/OpenDriveLab/DriveAGI)

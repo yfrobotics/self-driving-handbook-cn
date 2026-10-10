@@ -134,6 +134,8 @@ traci.close()
 !!! warning "AirSim 已归档，不建议用于新项目"
     微软已将 AirSim 研究项目 **归档**，不再有任何新功能或更新；原始代码仍可从 GitHub 获取，作为仿真后端依然可用但已停止演进。
     
+    社区分叉 **Colosseum**（Codex Labs 维护，主干已迁移至 UE 5.6）也已于 2026 年 7 月归档为只读，不能再视为可持续的替代品。
+    
     其维护接力由 **IAMAI Simulations**（原微软 AirSim 团队工程师创立）承接，以 **Project AirSim**（基于 UE5、全新 API）继续开发。新项目若需要 UE 系仿真，实际可选项是 CARLA（开源、自动驾驶生态完整）或 Project AirSim（偏无人机与通用自主系统）。
 
 **车辆动力学模型：**
@@ -205,6 +207,33 @@ NuRec 库已与 Isaac Sim、AlpaSim 以及 **CARLA** 打通——这意味着神
 - 支持与国产自动驾驶栈（百度 Apollo、华为 MDC 等）的对接
 
 **适用场景**：面向中国市场的自动驾驶研发、车路协同（V2X）仿真、智慧交通系统验证
+
+---
+
+### 1.7 MATLAB/Simulink 与 Simcenter Prescan：面向 ADAS 的工程工具链
+
+上述平台多面向"算法研究 + 大规模场景"，而主机厂和 Tier 1 的 ADAS 功能开发（ACC、AEB、LKA 等）往往运行在另一类工具链上：以 **模型为中心**、强调 **MIL → SIL → HIL 的一致性** 与 **法规/评级协议场景** 的覆盖。
+
+**MATLAB / Simulink（Automated Driving Toolbox）**
+
+MathWorks 的 Automated Driving Toolbox 是控制与 ADAS 算法开发中最常见的建模环境之一：
+
+- **场景编辑**：Driving Scenario Designer / `drivingScenario` API 用于快速搭建长方体（cuboid）级场景；更高保真的道路与场景由 **RoadRunner / RoadRunner Scenario** 编辑并联合仿真
+- **标准互通**：支持导入/导出 ASAM **OpenDRIVE** 与 **OpenSCENARIO** 格式的场景
+- **传感器模型**：既有理想真值传感器，也有视觉、雷达、LiDAR、INS、超声波的概率模型；需要逼真画面时可通过 Simulation 3D 模块接入基于 Unreal Engine 的三维环境
+- **代码生成**：C/C++ 代码生成可直接用于快速原型与 HIL 测试，MIL/SIL/HIL 的具体流程见 [测试方法](../system/testing.md)
+
+**Simcenter Prescan（Siemens）**
+
+Simcenter Prescan 是西门子面向 ADAS 与自动驾驶功能验证的 **基于物理的仿真平台**：
+
+- **物理级传感器**：相机（含完整镜头管线与 HDR 成像）、雷达（含 ADC，便于信号处理研究）、LiDAR 等物理传感器插件
+- **网联驾驶**：DSRC 天线模型与 SAE J2735、ETSI 消息集，以及无线电单元与 ECU 的 HIL 测试
+- **协议场景库**：内置 Euro NCAP、NHTSA、ISO、UNECE、ADAC 等评级/法规协议的标准场景
+- **X-in-the-Loop**：覆盖 MIL、SIL、DIL（驾驶员在环）、HIL 与 VIL（整车在环）
+- **标准与扩展**：支持 OpenDRIVE 与 OpenSCENARIO，对第三方接口开放，可批量执行蒙特卡洛研究
+
+**适用场景**：法规/NCAP 协议场景验证、控制算法 MIL/SIL/HIL、V2X 功能开发——即"功能开发与认证测试"而非"大规模学习型策略训练"。
 
 ---
 
@@ -464,3 +493,6 @@ $$C = \frac{|\mathcal{S}_{\text{tested}}|}{|\mathcal{S}_{\text{total}}|} \times 
 6. ASAM. "OpenSCENARIO Standard." https://www.asam.net/standards/detail/openscenario/
 7. Amini A, et al. "VISTA 2.0: An Open, Data-driven Simulator for Multimodal Sensing and Policy Learning for Autonomous Vehicles." *ICRA*, 2022.
 8. Hu A, et al. "GAIA-1: A Generative World Model for Autonomous Driving." *arXiv preprint*, 2023.
+9. MathWorks. "Automated Driving Toolbox." https://www.mathworks.com/products/automated-driving.html
+10. Siemens. "Simcenter Prescan." https://www.siemens.com/en-us/products/simcenter/autonomous-vehicle-solutions/prescan/
+11. Codex Labs. "Colosseum"（AirSim 分叉，2026 年 7 月归档）. https://github.com/CodexLabsLLC/Colosseum

@@ -33,7 +33,6 @@ nav:
       - system/v2x.md
       - system/v2x_comm_rsu.md
       - system/v2x_security_operations.md
-    - system/platform.md
     - system/open_source_platforms.md
     - '高精地图':
       - system/hdmap.md
@@ -191,6 +190,7 @@ plugins:
         simulation/main.md: simulation/index.md
         vlm/main.md: vlm/index.md
         casestudy/main.md: casestudy/index.md
+        system/platform.md: simulation/platforms.md
 
 # Extra
 extra_javascript:

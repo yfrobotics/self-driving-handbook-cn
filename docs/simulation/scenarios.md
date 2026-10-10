@@ -11,7 +11,7 @@
 
 ### 1.1 OpenSCENARIO
 
-OpenSCENARIO 是 ASAM 组织制定的场景描述标准，被 CARLA、esmini、VTD 等主流仿真器广泛支持。
+OpenSCENARIO 是 ASAM 组织制定的场景描述标准，被 CARLA（经 Scenario Runner）、esmini、VTD 等主流仿真器广泛支持；开源交通仿真框架 **Eclipse openPASS** 也以 OpenSCENARIO + OpenDRIVE + OSI 作为场景与智能体接入接口，常用于基于场景的随机化交通仿真和真实事故重仿真（如以 GIDAS 碰撞前数据评估 ADAS 的潜在收益）。
 
 !!! warning "OpenSCENARIO 已拆分为两个独立标准，不是版本升级关系"
     2024 年 1 月，ASAM 宣布 1.x 与 2.x 作为 **两个独立项目** 继续演进，并分别改名：
@@ -130,6 +130,8 @@ require (distance to leading) > 8
 - **概率分布**：`Range(a, b)`、`Normal(mu, sigma)`、`Uniform(a, b, c)`
 - **软硬约束**：`require`（硬约束）、`require[p]`（软约束，以概率 $p$ 满足）
 - **可组合性**：可导入和继承已有场景进行扩展
+
+Scenic 本身与仿真器解耦：同一份场景程序可通过不同接口在 **CARLA、MetaDrive、Webots、Isaac Sim / Isaac Lab、GTA V、X-Plane** 等环境中运行，并自带一个用于调试的简易牛顿力学仿真器（LGSVL 接口已在 Scenic 3.0 中弃用）。
 
 
 ## 2. 基于规则的场景生成
@@ -426,3 +428,5 @@ LIMIT 100;
 8. Riedmaier S, Ponn T, Ludwig D, et al. Survey on Scenario-Based Safety Assessment of Automated Vehicles. *IEEE Access*, 2020, 8: 87456–87477.
 9. Shalev-Shwartz S, Shammah S, Shashua A. On a Formal Model of Safe and Scalable Self-driving Cars. *arXiv preprint arXiv:1708.06374*, 2017.
 10. Menzel T, Bagschik G, Maurer M. Scenarios for Development, Test and Validation of Automated Vehicles. *IEEE Intelligent Vehicles Symposium*, 2018.
+11. Scenic Documentation. Supported Simulators. https://docs.scenic-lang.org/en/latest/simulators.html
+12. Eclipse openPASS. https://openpass.eclipse.org/
